@@ -1,0 +1,1217 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ZeroWaste Chef – Czyszczenie Lodówki & Planer Jadłospisu</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Canvas Confetti -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Plus Jakarta Sans', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#f0fdf4',
+                            100: '#dcfce7',
+                            200: '#bbf7d0',
+                            500: '#22c55e',
+                            600: '#16a34a',
+                            700: '#15803d',
+                            800: '#166534',
+                            900: '#14532d',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom scrollbar styles */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans min-h-screen flex flex-col">
+
+    <!-- TOP HEADER -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16 sm:h-20">
+                <!-- Logo & Title -->
+                <div class="flex items-center space-x-3">
+                    <div class="bg-brand-500 text-white p-2.5 rounded-2xl shadow-lg shadow-brand-500/30 flex items-center justify-center">
+                        <i data-lucide="leaf" class="w-6 h-6"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight flex items-center gap-2">
+                            ZeroWaste <span class="text-brand-600 font-semibold text-base sm:text-xl">Chef</span>
+                        </h1>
+                        <p class="text-xs text-slate-500 hidden sm:block">Gotuj z tego, co masz i nie marnuj jedzenia</p>
+                    </div>
+                </div>
+
+                <!-- Navigation Tabs (Desktop) -->
+                <nav class="hidden md:flex space-x-1 bg-slate-100 p-1.5 rounded-2xl border border-slate-200">
+                    <button id="nav-recipes" onclick="switchTab('recipes')" class="nav-btn px-5 py-2 rounded-xl font-semibold text-sm transition-all duration-200 flex items-center gap-2 bg-white text-brand-700 shadow-sm">
+                        <i data-lucide="utensils" class="w-4 h-4"></i>
+                        Szukaj Przepisów
+                    </button>
+                    <button id="nav-planner" onclick="switchTab('planner')" class="nav-btn px-5 py-2 rounded-xl font-semibold text-sm text-slate-600 hover:text-slate-900 transition-all duration-200 flex items-center gap-2">
+                        <i data-lucide="calendar" class="w-4 h-4"></i>
+                        Jadłospis 7 Dni
+                        <span id="planner-badge" class="hidden bg-brand-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">0</span>
+                    </button>
+                    <button id="nav-shopping" onclick="switchTab('shopping')" class="nav-btn px-5 py-2 rounded-xl font-semibold text-sm text-slate-600 hover:text-slate-900 transition-all duration-200 flex items-center gap-2">
+                        <i data-lucide="shopping-cart" class="w-4 h-4"></i>
+                        Lista Zakupów
+                        <span id="shopping-badge" class="hidden bg-amber-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">0</span>
+                    </button>
+                </nav>
+
+                <!-- Quick Fridge Stats -->
+                <div class="flex items-center gap-3">
+                    <div class="bg-brand-50 border border-brand-200 px-3 py-1.5 rounded-xl flex items-center gap-2">
+                        <i data-lucide="refrigerator" class="w-4 h-4 text-brand-600"></i>
+                        <span class="text-xs font-medium text-brand-900">
+                            Składniki: <strong id="fridge-count" class="text-brand-700 font-bold">0</strong>
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Mobile Navigation Bar -->
+        <div class="md:hidden border-t border-slate-200 bg-white px-2 py-2 flex justify-around">
+            <button id="mob-nav-recipes" onclick="switchTab('recipes')" class="mob-nav-btn flex-1 py-2 text-xs font-semibold text-brand-600 flex flex-col items-center gap-1">
+                <i data-lucide="utensils" class="w-5 h-5"></i>
+                Przepisy
+            </button>
+            <button id="mob-nav-planner" onclick="switchTab('planner')" class="mob-nav-btn flex-1 py-2 text-xs font-semibold text-slate-500 flex flex-col items-center gap-1 relative">
+                <i data-lucide="calendar" class="w-5 h-5"></i>
+                Jadłospis
+                <span id="mob-planner-badge" class="hidden absolute top-1 right-6 bg-brand-500 text-white text-[9px] w-4 h-4 rounded-full flex items-center justify-center font-bold">0</span>
+            </button>
+            <button id="mob-nav-shopping" onclick="switchTab('shopping')" class="mob-nav-btn flex-1 py-2 text-xs font-semibold text-slate-500 flex flex-col items-center gap-1 relative">
+                <i data-lucide="shopping-cart" class="w-5 h-5"></i>
+                Zakupy
+                <span id="mob-shopping-badge" class="hidden absolute top-1 right-6 bg-amber-500 text-white text-[9px] w-4 h-4 rounded-full flex items-center justify-center font-bold">0</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- MAIN CONTAINER -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1 w-full">
+
+        <!-- TAB 1: SEARCH & FRIDGE -->
+        <div id="tab-recipes" class="space-y-8">
+            <!-- SECTION: FRIDGE MANAGER -->
+            <section class="bg-white rounded-3xl p-5 sm:p-7 shadow-sm border border-slate-200/80 transition-all">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+                    <div>
+                        <h2 class="text-lg sm:text-xl font-bold text-slate-900 flex items-center gap-2">
+                            <i data-lucide="refrigerator" class="w-5 h-5 text-brand-600"></i>
+                            Twoja Lodówka i Spiżarnia
+                        </h2>
+                        <p class="text-xs sm:text-sm text-slate-500">Dodaj produkty, które masz w domu. Przepisy dopasują się automatycznie!</p>
+                    </div>
+
+                    <button onclick="clearFridge()" class="self-start md:self-auto text-xs text-rose-600 hover:text-rose-700 font-semibold flex items-center gap-1 bg-rose-50 px-3 py-1.5 rounded-lg hover:bg-rose-100 transition-colors">
+                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                        Wyczyść lodówkę
+                    </button>
+                </div>
+
+                <!-- Input Form -->
+                <form onsubmit="handleAddIngredient(event)" class="flex gap-2 mb-4">
+                    <div class="relative flex-1">
+                        <i data-lucide="plus-circle" class="w-5 h-5 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                        <input type="text" id="ingredient-input" placeholder="Wpisz składnik (np. pomidory, pieczarki, mleko)..." 
+                            class="w-full pl-11 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-2xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white transition-all">
+                    </div>
+                    <button type="submit" class="bg-brand-600 hover:bg-brand-700 text-white font-semibold px-6 py-3 rounded-2xl text-sm shadow-md shadow-brand-500/20 transition-all flex items-center gap-2 shrink-0">
+                        <span>Dodaj</span>
+                        <i data-lucide="plus" class="w-4 h-4"></i>
+                    </button>
+                </form>
+
+                <!-- Quick Tags Selection -->
+                <div class="mb-5">
+                    <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2.5">Szybki wybór popularnych składników:</p>
+                    <div id="quick-tags-container" class="flex flex-wrap gap-2">
+                        <!-- Rendered by JS -->
+                    </div>
+                </div>
+
+                <!-- Active Ingredients Pills -->
+                <div class="pt-4 border-t border-slate-100">
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="text-xs font-bold text-slate-600 uppercase tracking-wider">Aktualnie w Twojej lodówce:</span>
+                    </div>
+                    <div id="active-ingredients" class="flex flex-wrap gap-2 min-h-[40px]">
+                        <!-- Rendered by JS -->
+                    </div>
+                </div>
+            </section>
+
+            <!-- SECTION: RECIPES MATCHING -->
+            <section class="space-y-5">
+                <!-- Filters Header -->
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-sm">
+                    <div class="flex items-center gap-2">
+                        <i data-lucide="sparkles" class="w-5 h-5 text-amber-500"></i>
+                        <h3 class="font-bold text-slate-800">Sugerowane Przepisy</h3>
+                        <span id="recipes-found-count" class="bg-slate-100 text-slate-600 text-xs font-bold px-2.5 py-1 rounded-full">0</span>
+                    </div>
+
+                    <!-- Diet Filter Buttons -->
+                    <div class="flex flex-wrap items-center gap-1.5" id="diet-filters">
+                        <button onclick="setFilter('all')" data-filter="all" class="filter-btn text-xs font-semibold px-3 py-1.5 rounded-xl bg-brand-600 text-white shadow-sm transition-all">Wszystkie</button>
+                        <button onclick="setFilter('wege')" data-filter="wege" class="filter-btn text-xs font-semibold px-3 py-1.5 rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200 transition-all">Wege 🥑</button>
+                        <button onclick="setFilter('vegan')" data-filter="vegan" class="filter-btn text-xs font-semibold px-3 py-1.5 rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200 transition-all">Wegańskie 🌱</button>
+                        <button onclick="setFilter('quick')" data-filter="quick" class="filter-btn text-xs font-semibold px-3 py-1.5 rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200 transition-all">Szybkie &lt;20m ⚡</button>
+                    </div>
+                </div>
+
+                <!-- Recipe Cards Grid -->
+                <div id="recipes-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <!-- Rendered by JS -->
+                </div>
+            </section>
+        </div>
+
+        <!-- TAB 2: MEAL PLANNER (7 DAYS) -->
+        <div id="tab-planner" class="hidden space-y-6">
+            <div class="bg-white rounded-3xl p-6 shadow-sm border border-slate-200/80 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                <div>
+                    <h2 class="text-xl font-bold text-slate-900 flex items-center gap-2">
+                        <i data-lucide="calendar" class="w-6 h-6 text-brand-600"></i>
+                        Tygodniowy Planer Jadłospisu
+                    </h2>
+                    <p class="text-xs sm:text-sm text-slate-500">Zaplanuj swoje posiłki na 7 dni i uniknij kupowania nadmiarowego jedzenia.</p>
+                </div>
+
+                <div class="flex gap-2">
+                    <button onclick="generateShoppingFromPlanner()" class="bg-brand-600 hover:bg-brand-700 text-white text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-xl shadow-md shadow-brand-500/20 transition-all flex items-center gap-2">
+                        <i data-lucide="shopping-bag" class="w-4 h-4"></i>
+                        Wygeneruj Listę Zakupów z Planu
+                    </button>
+                    <button onclick="clearPlanner()" class="bg-slate-100 hover:bg-rose-50 text-slate-600 hover:text-rose-600 text-xs sm:text-sm font-semibold px-3 py-2.5 rounded-xl transition-all flex items-center gap-1 border border-slate-200">
+                        <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Grid of 7 Days -->
+            <div id="planner-days-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-7 gap-4">
+                <!-- Rendered by JS -->
+            </div>
+        </div>
+
+        <!-- TAB 3: SHOPPING LIST -->
+        <div id="tab-shopping" class="hidden space-y-6">
+            <div class="max-w-3xl mx-auto bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-slate-200/80">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 pb-6 border-b border-slate-100">
+                    <div>
+                        <h2 class="text-xl font-bold text-slate-900 flex items-center gap-2">
+                            <i data-lucide="shopping-cart" class="w-6 h-6 text-amber-500"></i>
+                            Lista Zakupów Zero Waste
+                        </h2>
+                        <p class="text-xs sm:text-sm text-slate-500">Kupuj tylko to, czego naprawdę brakuje Ci do zaplanowanych dań.</p>
+                    </div>
+
+                    <div class="flex gap-2">
+                        <button onclick="clearCheckedShopping()" class="text-xs font-semibold text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 px-3 py-2 rounded-xl transition-all">
+                            Usuń kupione
+                        </button>
+                        <button onclick="clearAllShopping()" class="text-xs font-semibold text-rose-600 hover:text-rose-700 bg-rose-50 hover:bg-rose-100 px-3 py-2 rounded-xl transition-all">
+                            Wyczyść całą
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Add custom shopping item -->
+                <form onsubmit="handleAddShoppingItem(event)" class="flex gap-2 mb-6">
+                    <input type="text" id="shopping-input" placeholder="Dodaj produkt do kupienia..." 
+                        class="flex-1 px-4 py-3 bg-slate-50 border border-slate-200 rounded-2xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white transition-all">
+                    <button type="submit" class="bg-amber-500 hover:bg-amber-600 text-white font-semibold px-5 py-3 rounded-2xl text-sm shadow-md shadow-amber-500/20 transition-all flex items-center gap-1.5">
+                        <i data-lucide="plus" class="w-4 h-4"></i>
+                        Dodaj
+                    </button>
+                </form>
+
+                <!-- List of items -->
+                <div id="shopping-items-list" class="space-y-2">
+                    <!-- Rendered by JS -->
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="bg-white border-t border-slate-200 py-6 mt-12 text-center text-xs text-slate-400">
+        <div class="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row justify-between items-center gap-3">
+            <p>© 2026 ZeroWaste Chef – Gotuj świadomie, oszczędzaj pieniądze i środowisko.</p>
+            <div class="flex gap-4 font-medium text-slate-500">
+                <span class="flex items-center gap-1"><i data-lucide="heart" class="w-3.5 h-3.5 text-rose-500 fill-rose-500"></i> Mniej marnowania</span>
+                <span class="flex items-center gap-1"><i data-lucide="piggy-bank" class="w-3.5 h-3.5 text-emerald-500"></i> Więcej oszczędności</span>
+            </div>
+        </div>
+    </footer>
+
+    <!-- RECIPE MODAL DETAIL -->
+    <div id="recipe-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-slate-100 p-6 sm:p-8 relative my-8">
+            <button onclick="closeRecipeModal()" class="absolute top-5 right-5 text-slate-400 hover:text-slate-700 bg-slate-100 p-2 rounded-full transition-colors">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+            <div id="modal-content">
+                <!-- Rendered dynamically -->
+            </div>
+        </div>
+    </div>
+
+    <!-- NOTIFICATION TOAST -->
+    <div id="toast" class="fixed bottom-6 right-6 bg-slate-900 text-white px-4 py-3 rounded-2xl shadow-xl z-50 flex items-center gap-3 transition-all duration-300 translate-y-20 opacity-0 pointer-events-none">
+        <i data-lucide="check-circle-2" class="w-5 h-5 text-brand-400"></i>
+        <span id="toast-message" class="text-sm font-medium">Powiadomienie</span>
+    </div>
+
+    <!-- JAVASCRIPT LOGIC -->
+    <script>
+        // --- 1. DATA BASE OF RECIPES ---
+        const RECIPES_DATABASE = [
+            {
+                id: 'frittata-warzywna',
+                title: 'Frittata z Warzywami i Serem',
+                time: 15,
+                difficulty: 'Łatwy',
+                diet: ['wege'],
+                tags: ['Jajka', 'Pomidory', 'Cebula', 'Ser', 'Szpinak'],
+                ingredients: [
+                    { name: 'Jajka', amount: '4 sztuk' },
+                    { name: 'Pomidory', amount: '1 sztuka' },
+                    { name: 'Cebula', amount: '0.5 sztuki' },
+                    { name: 'Ser', amount: '50 g' },
+                    { name: 'Szpinak', amount: '1 garść' },
+                    { name: 'Oliwa z oliwek', amount: '1 łyżka' }
+                ],
+                zeroWasteTip: 'Zużywa podwiędnięty szpinak, resztki sera i samotne pomidory. Idealna na czyszczenie lodówki!',
+                steps: [
+                    'Rozgrzej oliwę na patelni i podsmaż posiekaną cebulę.',
+                    'Dodaj pokrojone pomidory oraz szpinak, smaż przez 2 minuty aż szpinak opadnie.',
+                    'W miseczce roztrzep jajka ze szczyptą soli i pieprzu.',
+                    'Wlej jajka na patelnię z warzywami i posyp startym serem.',
+                    'Smaż na małym ogniu pod przykryciem przez około 8-10 minut, aż jajka ściągną się na wierzchu.'
+                ]
+            },
+            {
+                id: 'szakszuka-klasyczna',
+                title: 'Szybka Szakszuka w Pomidorach',
+                time: 20,
+                difficulty: 'Łatwy',
+                diet: ['wege'],
+                tags: ['Jajka', 'Pomidory', 'Cebula', 'Czosnek', 'Papryka'],
+                ingredients: [
+                    { name: 'Jajka', amount: '3 sztuki' },
+                    { name: 'Pomidory', amount: '2 sztuki (lub puszka)' },
+                    { name: 'Cebula', amount: '1 sztuka' },
+                    { name: 'Czosnek', amount: '2 ząbki' },
+                    { name: 'Papryka', amount: '0.5 sztuki' }
+                ],
+                zeroWasteTip: 'Świetne zastosowanie dla mocno dojrzałych, bardzo miękkich pomidorów.',
+                steps: [
+                    'Posiekaj cebulę, czosnek i paprykę w kostkę.',
+                    'Zeszklij cebulę z czosnkiem i papryką na patelni.',
+                    'Dodaj pokrojone dojrzałe pomidory i duś przez 7 minut, aż sos zgęstnieje.',
+                    'Zrób łyżką wgłębienia w sosie i wbij w nie jajka.',
+                    'Przykryj patelnię i gotuj 5 minut, aż białka się zetną, a żółtka pozostaną płynne.'
+                ]
+            },
+            {
+                id: 'makaron-sos-pomidorowy',
+                title: 'Kremowy Makaron Pomidorowo-Serowy',
+                time: 18,
+                difficulty: 'Łatwy',
+                diet: ['wege'],
+                tags: ['Makaron', 'Pomidory', 'Czosnek', 'Ser', 'Mleko'],
+                ingredients: [
+                    { name: 'Makaron', amount: '200 g' },
+                    { name: 'Pomidory', amount: '2 sztuki' },
+                    { name: 'Czosnek', amount: '2 ząbki' },
+                    { name: 'Ser', amount: '60 g' },
+                    { name: 'Mleko', amount: '50 ml' }
+                ],
+                zeroWasteTip: 'Wykorzystaj końcówkę sera żółtego, fety lub parmezanu leżącego w lodówce.',
+                steps: [
+                    'Ugotuj makaron w osolonej wodzie według instrukcji na opakowaniu.',
+                    'Zeszklij posiekany czosnek na patelni, dodaj pokrojone w kostkę pomidory.',
+                    'Gdy pomidory zmiękną, wlej mleko i dodaj utarty ser, mieszaj do rozpuszczenia.',
+                    'Wrzuć ugotowany makaron bezpośrednio do sosu i dokładnie wymieszaj.'
+                ]
+            },
+            {
+                id: 'quesadilla-kurczak',
+                title: 'Chrupiąca Quesadilla z Kurczakiem i Serem',
+                time: 15,
+                difficulty: 'Łatwy',
+                diet: [],
+                tags: ['Kurczak', 'Ser', 'Papryka', 'Cebula'],
+                ingredients: [
+                    { name: 'Kurczak', amount: '150 g (ugotowany/pieczony)' },
+                    { name: 'Ser', amount: '80 g' },
+                    { name: 'Papryka', amount: '0.5 sztuki' },
+                    { name: 'Cebula', amount: '0.5 sztuki' }
+                ],
+                zeroWasteTip: 'Doskonałe danie na zużycie resztek pieczonego niedzielnego kurczaka!',
+                steps: [
+                    'Kurczaka i paprykę pokrój w drobną kostkę lub poszarp mięso widelcem.',
+                    'Na połowie tortilli lub placka ułóż warstwę sera, kurczaka, paprykę i ponownie ser.',
+                    'Złóż placek na pół i podpiekaj na suchej patelni po 3 minuty z każdej strony na złoty kolor.'
+                ]
+            },
+            {
+                id: 'ryz-smazony-asian',
+                title: 'Smażony Ryż z Jajkiem i Warzywami',
+                time: 15,
+                difficulty: 'Łatwy',
+                diet: ['wege'],
+                tags: ['Ryż', 'Jajka', 'Marchew', 'Cebula', 'Czosnek'],
+                ingredients: [
+                    { name: 'Ryż', amount: '200 g (ugotowanego)' },
+                    { name: 'Jajka', amount: '2 sztuki' },
+                    { name: 'Marchew', amount: '1 sztuka' },
+                    { name: 'Cebula', amount: '1 sztuka' },
+                    { name: 'Czosnek', amount: '1 ząbek' }
+                ],
+                zeroWasteTip: 'Król Zero Waste! Najlepiej smakuje z ryżem ugotowanym poprzedniego dnia.',
+                steps: [
+                    'Marchew zetrzyj na tarce, cebulę i czosnek drobno posiekaj.',
+                    'Podsmaż warzywa na mocno rozgrzanej patelni lub w woku.',
+                    'Przesuń warzywa na bok patelni, wbij jajka i zrób szybką jajecznicę.',
+                    'Wypchnij zimny ryż na patelnię, połącz wszystko i smaż na dużym ogniu przez 5 minut.'
+                ]
+            },
+            {
+                id: 'zupa-krem-warzywa',
+                title: 'Czyszcząca Zupa Krem z Warzyw',
+                time: 25,
+                difficulty: 'Łatwy',
+                diet: ['wege', 'vegan'],
+                tags: ['Marchew', 'Ziemniaki', 'Cebula', 'Czosnek', 'Pomidory'],
+                ingredients: [
+                    { name: 'Marchew', amount: '2 sztuki' },
+                    { name: 'Ziemniaki', amount: '2 sztuki' },
+                    { name: 'Cebula', amount: '1 sztuka' },
+                    { name: 'Czosnek', amount: '2 ząbki' },
+                    { name: 'Pomidory', amount: '1 sztuka' }
+                ],
+                zeroWasteTip: 'Możesz tu wrzucić dosłownie każde warzywo, które zaczyna tracić jędrność.',
+                steps: [
+                    'Pokrój wszystkie warzywa w równą kostkę.',
+                    'Podsmaż cebulę i czosnek w garnku, dodaj resztę warzyw i zalej 500 ml wody lub bulionu.',
+                    'Gotuj pod przykryciem przez 15-20 minut do miękkości warzyw.',
+                    'Zblenduj całość na gładki krem. Dopraw solą, pieprzem i ziołami.'
+                ]
+            },
+            {
+                id: 'zapiekanka-ziemniaczana',
+                title: 'Zapiekanka Ziemniaczana z Serem',
+                time: 35,
+                difficulty: 'Średni',
+                diet: ['wege'],
+                tags: ['Ziemniaki', 'Ser', 'Cebula', 'Mleko', 'Jajka'],
+                ingredients: [
+                    { name: 'Ziemniaki', amount: '4 sztuki' },
+                    { name: 'Ser', amount: '100 g' },
+                    { name: 'Cebula', amount: '1 sztuka' },
+                    { name: 'Mleko', amount: '100 ml' },
+                    { name: 'Jajka', amount: '1 sztuka' }
+                ],
+                zeroWasteTip: 'Świetna okazja na wykorzystanie ugotowanych ziemniaków z dnia poprzedniego.',
+                steps: [
+                    'Ugotowane ziemniaki pokrój w plastry.',
+                    'Cebulę podsmaż na patelni na złoty kolor.',
+                    'W misce wymieszaj mleko z jajkiem i połową startego sera.',
+                    'W naczyniu żaroodpornym układaj warstwami ziemniaki i cebulę, zalej masą jajeczną i posyp serem.',
+                    'Piecz w 180°C przez około 20-25 minut na złoty kolor.'
+                ]
+            },
+            {
+                id: 'salatka-z-kurczakiem',
+                title: 'Chrupiąca Sałatka ze Szpinakiem i Kurczakiem',
+                time: 10,
+                difficulty: 'Łatwy',
+                diet: [],
+                tags: ['Kurczak', 'Szpinak', 'Pomidory', 'Ser'],
+                ingredients: [
+                    { name: 'Szpinak', amount: '2 garście' },
+                    { name: 'Kurczak', amount: '100 g (upieczony/usmażony)' },
+                    { name: 'Pomidory', amount: '1 sztuka' },
+                    { name: 'Ser', amount: '40 g' }
+                ],
+                zeroWasteTip: 'Szybki obiad lub kolacja gotowa w 10 minut z tego co zostało w lodówce.',
+                steps: [
+                    'Umyj i osusz świeży szpinak, wyłóż na talerz.',
+                    'Pokrój pomidora w cząstki, a kurczaka w paski.',
+                    'Ułóż składniki na szpinaku, posyp pokrojonym lub pokruszonym serem.',
+                    'Skrop oliwą i dopraw pieprzem.'
+                ]
+            }
+        ];
+
+        const POPULAR_TAGS = [
+            'Jajka', 'Pomidory', 'Cebula', 'Ser', 'Szpinak', 
+            'Czosnek', 'Makaron', 'Kurczak', 'Ryż', 'Papryka', 
+            'Marchew', 'Mleko', 'Ziemniaki'
+        ];
+
+        const DAYS_OF_WEEK = [
+            'Poniedziałek', 'Wtorek', 'Środa', 'Czwartek', 'Piątek', 'Sobota', 'Niedziela'
+        ];
+
+        // --- 2. STATE MANAGEMENT ---
+        let state = {
+            fridge: ['Jajka', 'Pomidory', 'Cebula', 'Ser', 'Szpinak'],
+            activeFilter: 'all',
+            planner: {
+                'Poniedziałek': { breakfast: null, lunch: 'frittata-warzywna', dinner: null },
+                'Wtorek': { breakfast: null, lunch: null, dinner: null },
+                'Środa': { breakfast: null, lunch: null, dinner: null },
+                'Czwartek': { breakfast: null, lunch: null, dinner: null },
+                'Piątek': { breakfast: null, lunch: null, dinner: null },
+                'Sobota': { breakfast: null, lunch: null, dinner: null },
+                'Niedziela': { breakfast: null, lunch: null, dinner: null }
+            },
+            shoppingList: [
+                { id: 'shop-1', name: 'Czosnek', checked: false, source: 'manual' }
+            ]
+        };
+
+        // --- 3. INITIALIZATION & LOCALSTORAGE ---
+        function initApp() {
+            loadLocalStorage();
+            renderQuickTags();
+            renderFridgeIngredients();
+            renderRecipes();
+            renderPlanner();
+            renderShoppingList();
+            updateBadges();
+            lucide.createIcons();
+        }
+
+        function loadLocalStorage() {
+            const savedFridge = localStorage.getItem('zw_fridge');
+            const savedPlanner = localStorage.getItem('zw_planner');
+            const savedShopping = localStorage.getItem('zw_shopping');
+
+            if (savedFridge) state.fridge = JSON.parse(savedFridge);
+            if (savedPlanner) state.planner = JSON.parse(savedPlanner);
+            if (savedShopping) state.shoppingList = JSON.parse(savedShopping);
+        }
+
+        function saveState(key) {
+            if (key === 'fridge') localStorage.setItem('zw_fridge', JSON.stringify(state.fridge));
+            if (key === 'planner') localStorage.setItem('zw_planner', JSON.stringify(state.planner));
+            if (key === 'shopping') localStorage.setItem('zw_shopping', JSON.stringify(state.shoppingList));
+            updateBadges();
+        }
+
+        // --- 4. NAVIGATION & TABS ---
+        function switchTab(tabName) {
+            document.querySelectorAll('[id^="tab-"]').forEach(el => el.classList.add('hidden'));
+            document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+
+            // Desktop Buttons Style Reset
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.className = 'nav-btn px-5 py-2 rounded-xl font-semibold text-sm text-slate-600 hover:text-slate-900 transition-all duration-200 flex items-center gap-2';
+            });
+            const activeNavBtn = document.getElementById(`nav-${tabName}`);
+            if(activeNavBtn) activeNavBtn.className = 'nav-btn px-5 py-2 rounded-xl font-semibold text-sm transition-all duration-200 flex items-center gap-2 bg-white text-brand-700 shadow-sm';
+
+            // Mobile Nav Style
+            document.querySelectorAll('.mob-nav-btn').forEach(btn => {
+                btn.classList.remove('text-brand-600');
+                btn.classList.add('text-slate-500');
+            });
+            const activeMobBtn = document.getElementById(`mob-nav-${tabName}`);
+            if(activeMobBtn) {
+                activeMobBtn.classList.remove('text-slate-500');
+                activeMobBtn.classList.add('text-brand-600');
+            }
+
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function updateBadges() {
+            document.getElementById('fridge-count').innerText = state.fridge.length;
+
+            // Count planned items
+            let plannedCount = 0;
+            Object.values(state.planner).forEach(day => {
+                if (day.breakfast) plannedCount++;
+                if (day.lunch) plannedCount++;
+                if (day.dinner) plannedCount++;
+            });
+
+            const plannerBadge = document.getElementById('planner-badge');
+            const mobPlannerBadge = document.getElementById('mob-planner-badge');
+            if (plannedCount > 0) {
+                plannerBadge.innerText = plannedCount;
+                plannerBadge.classList.remove('hidden');
+                mobPlannerBadge.innerText = plannedCount;
+                mobPlannerBadge.classList.remove('hidden');
+            } else {
+                plannerBadge.classList.add('hidden');
+                mobPlannerBadge.classList.add('hidden');
+            }
+
+            // Shopping list count (unchecked)
+            const shoppingUnchecked = state.shoppingList.filter(i => !i.checked).length;
+            const shoppingBadge = document.getElementById('shopping-badge');
+            const mobShoppingBadge = document.getElementById('mob-shopping-badge');
+            if (shoppingUnchecked > 0) {
+                shoppingBadge.innerText = shoppingUnchecked;
+                shoppingBadge.classList.remove('hidden');
+                mobShoppingBadge.innerText = shoppingUnchecked;
+                mobShoppingBadge.classList.remove('hidden');
+            } else {
+                shoppingBadge.classList.add('hidden');
+                mobShoppingBadge.classList.add('hidden');
+            }
+        }
+
+        // --- 5. FRIDGE LOGIC ---
+        function renderQuickTags() {
+            const container = document.getElementById('quick-tags-container');
+            container.innerHTML = POPULAR_TAGS.map(tag => {
+                const isSelected = state.fridge.some(item => item.toLowerCase() === tag.toLowerCase());
+                return `
+                    <button onclick="toggleFridgeTag('${tag}')" class="text-xs font-semibold px-3 py-1.5 rounded-xl transition-all border ${
+                        isSelected 
+                        ? 'bg-brand-50 border-brand-300 text-brand-700 shadow-sm' 
+                        : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'
+                    }">
+                        ${isSelected ? '✓ ' : '+ '} ${tag}
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function renderFridgeIngredients() {
+            const container = document.getElementById('active-ingredients');
+            if (state.fridge.length === 0) {
+                container.innerHTML = `
+                    <div class="text-xs text-slate-400 italic py-2">
+                        Twoja lodówka jest pusta! Wpisz produkty lub kliknij tagi powyżej.
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = state.fridge.map(item => `
+                <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-brand-50 border border-brand-200 text-brand-900 text-xs font-semibold animate-fadeIn">
+                    ${item}
+                    <button onclick="removeIngredient('${item}')" class="text-brand-600 hover:text-rose-600 transition-colors">
+                        <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                    </button>
+                </span>
+            `).join('');
+
+            lucide.createIcons();
+        }
+
+        function handleAddIngredient(e) {
+            e.preventDefault();
+            const input = document.getElementById('ingredient-input');
+            const val = input.value.trim();
+            if (val) {
+                addIngredient(val);
+                input.value = '';
+            }
+        }
+
+        function addIngredient(name) {
+            const cleanName = name.trim();
+            if (!cleanName) return;
+            const exists = state.fridge.some(i => i.toLowerCase() === cleanName.toLowerCase());
+            if (!exists) {
+                state.fridge.push(cleanName);
+                saveState('fridge');
+                renderFridgeIngredients();
+                renderQuickTags();
+                renderRecipes();
+                showToast(`Dodano "${cleanName}" do lodówki`);
+            }
+        }
+
+        function removeIngredient(name) {
+            state.fridge = state.fridge.filter(i => i.toLowerCase() !== name.toLowerCase());
+            saveState('fridge');
+            renderFridgeIngredients();
+            renderQuickTags();
+            renderRecipes();
+        }
+
+        function toggleFridgeTag(tag) {
+            const exists = state.fridge.some(i => i.toLowerCase() === tag.toLowerCase());
+            if (exists) {
+                removeIngredient(tag);
+            } else {
+                addIngredient(tag);
+            }
+        }
+
+        function clearFridge() {
+            if (confirm('Czy na pewno chcesz wyczyścić całą lodówkę?')) {
+                state.fridge = [];
+                saveState('fridge');
+                renderFridgeIngredients();
+                renderQuickTags();
+                renderRecipes();
+                showToast('Lodówka została wyczyszczona');
+            }
+        }
+
+        // --- 6. RECIPES & MATCHING ALGORITHM ---
+        function setFilter(filterType) {
+            state.activeFilter = filterType;
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                if (btn.dataset.filter === filterType) {
+                    btn.className = 'filter-btn text-xs font-semibold px-3 py-1.5 rounded-xl bg-brand-600 text-white shadow-sm transition-all';
+                } else {
+                    btn.className = 'filter-btn text-xs font-semibold px-3 py-1.5 rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200 transition-all';
+                }
+            });
+            renderRecipes();
+        }
+
+        function calculateMatch(recipe) {
+            const fridgeLower = state.fridge.map(f => f.toLowerCase());
+            let matchedCount = 0;
+            const missing = [];
+            const matched = [];
+
+            recipe.ingredients.forEach(ing => {
+                const isPresent = fridgeLower.some(fItem => 
+                    ing.name.toLowerCase().includes(fItem) || fItem.includes(ing.name.toLowerCase())
+                );
+                if (isPresent) {
+                    matchedCount++;
+                    matched.push(ing.name);
+                } else {
+                    missing.push(ing.name);
+                }
+            });
+
+            const total = recipe.ingredients.length;
+            const percentage = Math.round((matchedCount / total) * 100);
+
+            return { matchedCount, total, percentage, missing, matched };
+        }
+
+        function renderRecipes() {
+            const grid = document.getElementById('recipes-grid');
+            
+            // Filter
+            let filtered = RECIPES_DATABASE.filter(r => {
+                if (state.activeFilter === 'wege') return r.diet.includes('wege');
+                if (state.activeFilter === 'vegan') return r.diet.includes('vegan');
+                if (state.activeFilter === 'quick') return r.time <= 20;
+                return true;
+            });
+
+            // Calculate matches & sort
+            const scoredRecipes = filtered.map(r => {
+                const match = calculateMatch(r);
+                return { recipe: r, match };
+            });
+
+            // Sort by highest match percentage
+            scoredRecipes.sort((a, b) => b.match.percentage - a.match.percentage);
+
+            document.getElementById('recipes-found-count').innerText = `${scoredRecipes.length} przepisów`;
+
+            if (scoredRecipes.length === 0) {
+                grid.innerHTML = `
+                    <div class="col-span-full bg-white p-8 rounded-3xl text-center border border-slate-200 text-slate-400">
+                        <i data-lucide="search-x" class="w-12 h-12 mx-auto mb-3 text-slate-300"></i>
+                        <p class="font-semibold text-slate-600">Brak przepisów spełniających kryteria.</p>
+                        <p class="text-xs mt-1">Zmień filtry lub dodaj więcej składników do lodówki.</p>
+                    </div>
+                `;
+                lucide.createIcons();
+                return;
+            }
+
+            grid.innerHTML = scoredRecipes.map(({ recipe, match }) => {
+                const badgeColor = match.percentage >= 70 
+                    ? 'bg-emerald-500 text-white' 
+                    : match.percentage >= 40 
+                    ? 'bg-amber-500 text-white' 
+                    : 'bg-slate-200 text-slate-700';
+
+                return `
+                    <div class="bg-white rounded-3xl border border-slate-200/90 hover:border-brand-300 hover:shadow-xl transition-all duration-300 flex flex-col justify-between overflow-hidden group">
+                        <div class="p-6">
+                            <!-- Top Info & Match Badge -->
+                            <div class="flex justify-between items-start gap-2 mb-3">
+                                <span class="${badgeColor} text-[11px] font-extrabold px-3 py-1 rounded-full shadow-sm flex items-center gap-1">
+                                    <i data-lucide="pie-chart" class="w-3 h-3"></i>
+                                    ${match.percentage}% dopasowania
+                                </span>
+                                <div class="flex items-center text-slate-400 text-xs font-medium gap-2">
+                                    <span class="flex items-center gap-1"><i data-lucide="clock" class="w-3.5 h-3.5"></i> ${recipe.time} min</span>
+                                </div>
+                            </div>
+
+                            <!-- Title -->
+                            <h4 class="font-bold text-slate-900 text-lg group-hover:text-brand-600 transition-colors mb-2">
+                                ${recipe.title}
+                            </h4>
+
+                            <!-- Zero Waste Tip -->
+                            <div class="bg-brand-50/60 border border-brand-100 rounded-2xl p-3 mb-4">
+                                <p class="text-xs text-brand-900 font-medium flex items-start gap-1.5">
+                                    <i data-lucide="leaf" class="w-4 h-4 text-brand-600 shrink-0 mt-0.5"></i>
+                                    <span>${recipe.zeroWasteTip}</span>
+                                </p>
+                            </div>
+
+                            <!-- Ingredients breakdown -->
+                            <div class="space-y-1.5 text-xs">
+                                <p class="text-slate-500 font-medium">
+                                    <strong class="text-slate-700">Masz (${match.matchedCount}/${match.total}):</strong> 
+                                    <span class="text-emerald-700 font-semibold">${match.matched.join(', ') || 'Brak'}</span>
+                                </p>
+                                ${match.missing.length > 0 ? `
+                                    <p class="text-slate-400">
+                                        <strong>Brakuje:</strong> 
+                                        <span class="text-slate-500">${match.missing.join(', ')}</span>
+                                    </p>
+                                ` : ''}
+                            </div>
+                        </div>
+
+                        <!-- Card Footer Action -->
+                        <div class="px-6 py-4 bg-slate-50 border-t border-slate-100 flex items-center justify-between">
+                            <span class="text-xs font-semibold text-slate-500">Trudność: ${recipe.difficulty}</span>
+                            <button onclick="openRecipeModal('${recipe.id}')" class="bg-slate-900 hover:bg-brand-600 text-white text-xs font-bold px-4 py-2 rounded-xl transition-all flex items-center gap-1.5">
+                                Zobacz przepis
+                                <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            lucide.createIcons();
+        }
+
+        // --- 7. RECIPE MODAL ---
+        function openRecipeModal(recipeId) {
+            const recipe = RECIPES_DATABASE.find(r => r.id === recipeId);
+            if (!recipe) return;
+
+            const match = calculateMatch(recipe);
+            const modalContent = document.getElementById('modal-content');
+
+            modalContent.innerHTML = `
+                <div class="space-y-6">
+                    <div>
+                        <span class="bg-brand-100 text-brand-800 text-xs font-extrabold px-3 py-1 rounded-full">
+                            ${recipe.diet.includes('wege') ? 'Vege 🥑' : 'Klasyczne'}
+                        </span>
+                        <h2 class="text-2xl font-extrabold text-slate-900 mt-2">${recipe.title}</h2>
+                        <div class="flex items-center gap-4 text-xs font-semibold text-slate-500 mt-2">
+                            <span class="flex items-center gap-1"><i data-lucide="clock" class="w-4 h-4 text-brand-600"></i> ${recipe.time} minut</span>
+                            <span class="flex items-center gap-1"><i data-lucide="chef-hat" class="w-4 h-4 text-brand-600"></i> Trudność: ${recipe.difficulty}</span>
+                            <span class="flex items-center gap-1 text-emerald-600"><i data-lucide="check-circle" class="w-4 h-4"></i> Pokrycie: ${match.percentage}%</span>
+                        </div>
+                    </div>
+
+                    <!-- Zero waste info -->
+                    <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4">
+                        <h5 class="text-xs font-bold text-amber-900 uppercase tracking-wider mb-1 flex items-center gap-1.5">
+                            <i data-lucide="sparkles" class="w-4 h-4 text-amber-600"></i>
+                            Porada Zero Waste:
+                        </h5>
+                        <p class="text-xs sm:text-sm text-amber-950">${recipe.zeroWasteTip}</p>
+                    </div>
+
+                    <!-- Ingredients List -->
+                    <div>
+                        <h4 class="font-bold text-slate-900 mb-3 flex items-center gap-2">
+                            <i data-lucide="list-checks" class="w-5 h-5 text-brand-600"></i>
+                            Składniki i dostępność:
+                        </h4>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            ${recipe.ingredients.map(ing => {
+                                const hasIt = match.matched.includes(ing.name);
+                                return `
+                                    <div class="p-2.5 rounded-xl border ${hasIt ? 'bg-emerald-50/60 border-emerald-200 text-emerald-900' : 'bg-slate-50 border-slate-200 text-slate-700'} flex justify-between items-center text-xs font-medium">
+                                        <span class="flex items-center gap-2">
+                                            <i data-lucide="${hasIt ? 'check' : 'shopping-bag'}" class="w-4 h-4 ${hasIt ? 'text-emerald-600' : 'text-slate-400'}"></i>
+                                            ${ing.name}
+                                        </span>
+                                        <span class="text-slate-400 font-bold">${ing.amount}</span>
+                                    </div>
+                                `;
+                            }).join('')}
+                        </div>
+                    </div>
+
+                    <!-- Actions for ingredients -->
+                    ${match.missing.length > 0 ? `
+                        <button onclick="addMissingToShopping('${recipe.id}')" class="w-full bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-900 font-bold text-xs py-3 rounded-2xl transition-all flex items-center justify-center gap-2">
+                            <i data-lucide="shopping-cart" class="w-4 h-4 text-amber-600"></i>
+                            Dodaj brakujące składniki (${match.missing.length}) do Listy Zakupów
+                        </button>
+                    ` : ''}
+
+                    <!-- Steps -->
+                    <div>
+                        <h4 class="font-bold text-slate-900 mb-3 flex items-center gap-2">
+                            <i data-lucide="utensils-crossed" class="w-5 h-5 text-brand-600"></i>
+                            Przygotowanie krok po kroku:
+                        </h4>
+                        <ol class="space-y-3">
+                            ${recipe.steps.map((step, idx) => `
+                                <li class="flex gap-3 text-xs sm:text-sm text-slate-700 leading-relaxed">
+                                    <span class="bg-brand-50 text-brand-700 font-bold w-6 h-6 rounded-full flex items-center justify-center shrink-0 border border-brand-200 text-xs">${idx + 1}</span>
+                                    <span class="pt-0.5">${step}</span>
+                                </li>
+                            `).join('')}
+                        </ol>
+                    </div>
+
+                    <!-- Add to planner section -->
+                    <div class="pt-4 border-t border-slate-100 flex flex-col sm:flex-row items-center gap-3">
+                        <span class="text-xs font-bold text-slate-600">Zaplanuj to danie:</span>
+                        <div class="flex gap-2 flex-1 w-full">
+                            <select id="select-day" class="bg-slate-100 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none flex-1">
+                                ${DAYS_OF_WEEK.map(d => `<option value="${d}">${d}</option>`).join('')}
+                            </select>
+                            <select id="select-meal" class="bg-slate-100 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none">
+                                <option value="lunch">Obiad</option>
+                                <option value="breakfast">Śniadanie</option>
+                                <option value="dinner">Kolacja</option>
+                            </select>
+                            <button onclick="addRecipeToPlanner('${recipe.id}')" class="bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs px-4 py-2 rounded-xl shadow-md shadow-brand-500/20 transition-all shrink-0">
+                                Przypisz
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            document.getElementById('recipe-modal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closeRecipeModal() {
+            document.getElementById('recipe-modal').classList.add('hidden');
+        }
+
+        // --- 8. MEAL PLANNER LOGIC ---
+        function renderPlanner() {
+            const container = document.getElementById('planner-days-grid');
+
+            container.innerHTML = DAYS_OF_WEEK.map(day => {
+                const dayData = state.planner[day] || { breakfast: null, lunch: null, dinner: null };
+
+                return `
+                    <div class="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-sm flex flex-col justify-between">
+                        <div>
+                            <h4 class="font-extrabold text-slate-900 text-sm mb-3 border-b border-slate-100 pb-2 flex justify-between items-center">
+                                <span>${day}</span>
+                                <i data-lucide="calendar-days" class="w-4 h-4 text-brand-600"></i>
+                            </h4>
+
+                            <div class="space-y-3">
+                                <!-- Breakfast -->
+                                <div>
+                                    <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Śniadanie</span>
+                                    ${renderMealSlot(day, 'breakfast', dayData.breakfast)}
+                                </div>
+
+                                <!-- Lunch -->
+                                <div>
+                                    <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Obiad</span>
+                                    ${renderMealSlot(day, 'lunch', dayData.lunch)}
+                                </div>
+
+                                <!-- Dinner -->
+                                <div>
+                                    <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Kolacja</span>
+                                    ${renderMealSlot(day, 'dinner', dayData.dinner)}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            lucide.createIcons();
+        }
+
+        function renderMealSlot(day, mealType, recipeId) {
+            if (!recipeId) {
+                return `
+                    <div class="mt-1 border border-dashed border-slate-200 rounded-xl p-2 text-center">
+                        <span class="text-[11px] text-slate-400">Brak dania</span>
+                    </div>
+                `;
+            }
+
+            const recipe = RECIPES_DATABASE.find(r => r.id === recipeId);
+            if (!recipe) return '';
+
+            return `
+                <div class="mt-1 bg-brand-50 border border-brand-200 rounded-xl p-2 flex items-center justify-between group">
+                    <span class="text-xs font-bold text-brand-900 truncate pr-1">${recipe.title}</span>
+                    <button onclick="removeRecipeFromPlanner('${day}', '${mealType}')" class="text-brand-600 hover:text-rose-600 transition-colors">
+                        <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                    </button>
+                </div>
+            `;
+        }
+
+        function addRecipeToPlanner(recipeId) {
+            const day = document.getElementById('select-day').value;
+            const meal = document.getElementById('select-meal').value;
+
+            if (!state.planner[day]) state.planner[day] = { breakfast: null, lunch: null, dinner: null };
+            state.planner[day][meal] = recipeId;
+
+            saveState('planner');
+            renderPlanner();
+            closeRecipeModal();
+            showToast(`Zaplanowano danie na ${day}`);
+            
+            // Trigger confetti
+            confetti({
+                particleCount: 50,
+                spread: 60,
+                origin: { y: 0.7 }
+            });
+        }
+
+        function removeRecipeFromPlanner(day, mealType) {
+            if (state.planner[day]) {
+                state.planner[day][mealType] = null;
+                saveState('planner');
+                renderPlanner();
+            }
+        }
+
+        function clearPlanner() {
+            if (confirm('Czy na pewno chcesz wyczyścić cały tygodniowy plan?')) {
+                DAYS_OF_WEEK.forEach(d => {
+                    state.planner[d] = { breakfast: null, lunch: null, dinner: null };
+                });
+                saveState('planner');
+                renderPlanner();
+                showToast('Jadłospis został wyczyszczony');
+            }
+        }
+
+        function generateShoppingFromPlanner() {
+            const neededIngredients = new Set();
+
+            Object.values(state.planner).forEach(day => {
+                ['breakfast', 'lunch', 'dinner'].forEach(meal => {
+                    const recipeId = day[meal];
+                    if (recipeId) {
+                        const recipe = RECIPES_DATABASE.find(r => r.id === recipeId);
+                        if (recipe) {
+                            recipe.ingredients.forEach(ing => {
+                                // check if already in fridge
+                                const inFridge = state.fridge.some(f => f.toLowerCase() === ing.name.toLowerCase());
+                                if (!inFridge) {
+                                    neededIngredients.add(ing.name);
+                                }
+                            });
+                        }
+                    }
+                });
+            });
+
+            if (neededIngredients.size === 0) {
+                showToast('Wszystkie składniki do zaplanowanych dań masz już w lodówce!');
+                return;
+            }
+
+            let addedCount = 0;
+            neededIngredients.forEach(ingName => {
+                const exists = state.shoppingList.some(s => s.name.toLowerCase() === ingName.toLowerCase());
+                if (!exists) {
+                    state.shoppingList.push({
+                        id: 'shop-' + Date.now() + Math.random(),
+                        name: ingName,
+                        checked: false,
+                        source: 'planner'
+                    });
+                    addedCount++;
+                }
+            });
+
+            saveState('shopping');
+            renderShoppingList();
+            switchTab('shopping');
+            showToast(`Dodano ${addedCount} brakujących produktów do Listy Zakupów!`);
+        }
+
+        // --- 9. SHOPPING LIST LOGIC ---
+        function renderShoppingList() {
+            const container = document.getElementById('shopping-items-list');
+
+            if (state.shoppingList.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-12 border border-dashed border-slate-200 rounded-2xl">
+                        <i data-lucide="shopping-bag" class="w-10 h-10 mx-auto text-slate-300 mb-2"></i>
+                        <p class="text-slate-500 font-semibold text-sm">Twoja lista zakupów jest pusta</p>
+                        <p class="text-xs text-slate-400 mt-1">Dodaj produkty ręcznie lub wygeneruj je z przepisów.</p>
+                    </div>
+                `;
+                lucide.createIcons();
+                return;
+            }
+
+            container.innerHTML = state.shoppingList.map(item => `
+                <div class="flex items-center justify-between p-3.5 rounded-2xl border transition-all ${
+                    item.checked 
+                    ? 'bg-slate-50 border-slate-200 text-slate-400 line-through' 
+                    : 'bg-white border-slate-200 shadow-sm text-slate-800'
+                }">
+                    <label class="flex items-center gap-3 cursor-pointer flex-1">
+                        <input type="checkbox" onchange="toggleShoppingItem('${item.id}')" ${item.checked ? 'checked' : ''} 
+                            class="w-5 h-5 accent-brand-600 rounded-lg cursor-pointer">
+                        <span class="text-sm font-semibold">${item.name}</span>
+                        ${item.source === 'planner' ? '<span class="text-[10px] bg-amber-100 text-amber-800 font-bold px-2 py-0.5 rounded-full">z jadłospisu</span>' : ''}
+                    </label>
+                    <button onclick="removeShoppingItem('${item.id}')" class="text-slate-300 hover:text-rose-600 transition-colors">
+                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            `).join('');
+
+            lucide.createIcons();
+        }
+
+        function handleAddShoppingItem(e) {
+            e.preventDefault();
+            const input = document.getElementById('shopping-input');
+            const val = input.value.trim();
+            if (val) {
+                state.shoppingList.push({
+                    id: 'shop-' + Date.now(),
+                    name: val,
+                    checked: false,
+                    source: 'manual'
+                });
+                saveState('shopping');
+                renderShoppingList();
+                input.value = '';
+                showToast(`Dodano "${val}" do listy zakupów`);
+            }
+        }
+
+        function toggleShoppingItem(id) {
+            const item = state.shoppingList.find(i => i.id === id);
+            if (item) {
+                item.checked = !item.checked;
+                saveState('shopping');
+                renderShoppingList();
+            }
+        }
+
+        function removeShoppingItem(id) {
+            state.shoppingList = state.shoppingList.filter(i => i.id !== id);
+            saveState('shopping');
+            renderShoppingList();
+        }
+
+        function addMissingToShopping(recipeId) {
+            const recipe = RECIPES_DATABASE.find(r => r.id === recipeId);
+            if (!recipe) return;
+
+            const match = calculateMatch(recipe);
+            let addedCount = 0;
+
+            match.missing.forEach(ingName => {
+                const exists = state.shoppingList.some(s => s.name.toLowerCase() === ingName.toLowerCase());
+                if (!exists) {
+                    state.shoppingList.push({
+                        id: 'shop-' + Date.now() + Math.random(),
+                        name: ingName,
+                        checked: false,
+                        source: 'recipe'
+                    });
+                    addedCount++;
+                }
+            });
+
+            saveState('shopping');
+            renderShoppingList();
+            closeRecipeModal();
+            showToast(`Dodano ${addedCount} produktów do Listy Zakupów!`);
+        }
+
+        function clearCheckedShopping() {
+            state.shoppingList = state.shoppingList.filter(i => !i.checked);
+            saveState('shopping');
+            renderShoppingList();
+            showToast('Usunięto kupione produkty');
+        }
+
+        function clearAllShopping() {
+            if (confirm('Czy na pewno chcesz wyczyścić całą listę zakupów?')) {
+                state.shoppingList = [];
+                saveState('shopping');
+                renderShoppingList();
+                showToast('Wyczyszczono listę zakupów');
+            }
+        }
+
+        // --- 10. TOAST NOTIFICATIONS ---
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-message').innerText = msg;
+
+            toast.classList.remove('translate-y-20', 'opacity-0', 'pointer-events-none');
+
+            setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0', 'pointer-events-none');
+            }, 3000);
+        }
+
+        // --- START APP ON LOAD ---
+        window.onload = function() {
+            initApp();
+        };
+    </script>
+</body>
+</html>
