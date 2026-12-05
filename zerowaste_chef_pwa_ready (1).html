@@ -1,0 +1,1476 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#059669" />
+  <meta name="description" content="ZeroWaste Chef — gotuj z tego, co masz w lodówce, planuj posiłki i ograniczaj marnowanie jedzenia." />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="ZeroWaste Chef" />
+  <title>ZeroWaste Chef</title>
+  <link id="pwa-manifest-link" rel="manifest" href="" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+    body {
+      font-family: 'Inter', sans-serif;
+    }
+    .line-clamp-2 {
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col">
+  <!-- Górny pasek aplikacji -->
+  <header class="sticky top-0 z-30 bg-slate-900/95 backdrop-blur border-b border-slate-800">
+    <div class="max-w-6xl mx-auto px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 flex items-center justify-center">
+          <i data-lucide="sprout" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white">ZeroWaste Chef</h1>
+            <span id="recipe-total-badge" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/25">
+              0 przepisów
+            </span>
+          </div>
+          <p class="text-xs text-slate-400">Gotuj z tego, co już masz w lodówce i nie marnuj jedzenia</p>
+        </div>
+      </div>
+
+      <!-- Nawigacja zakładek -->
+      <nav class="flex items-center gap-1.5 bg-slate-800/80 p-1 rounded-xl border border-slate-700/70">
+        <button id="nav-fridge" type="button" onclick="switchTab('fridge')" class="nav-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium flex items-center gap-1.5 bg-emerald-600 text-white">
+          <i data-lucide="refrigerator" class="w-4 h-4"></i>
+          <span>Lodówka i Przepisy</span>
+        </button>
+        <button id="nav-planner" type="button" onclick="switchTab('planner')" class="nav-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium flex items-center gap-1.5 text-slate-300 hover:text-white">
+          <i data-lucide="calendar-days" class="w-4 h-4"></i>
+          <span>Planer 7 dni</span>
+        </button>
+        <button id="nav-shopping" type="button" onclick="switchTab('shopping')" class="nav-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium flex items-center gap-1.5 text-slate-300 hover:text-white">
+          <i data-lucide="shopping-cart" class="w-4 h-4"></i>
+          <span>Zakupy</span>
+          <span id="shopping-count-badge" class="px-1.5 py-0.2 rounded-full text-[11px] bg-slate-700 text-slate-200">0</span>
+        </button>
+        <button id="nav-store" type="button" onclick="switchTab('store')" class="nav-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium flex items-center gap-1.5 text-slate-300 hover:text-white">
+          <i data-lucide="smartphone" class="w-4 h-4"></i>
+          <span>Google Play / PWA</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Główna treść -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-6">
+    <!-- ZAKŁADKA 1: LODÓWKA I PRZEPISY -->
+    <section id="tab-fridge" class="space-y-6">
+      <div class="grid lg:grid-cols-12 gap-6 items-start">
+        <!-- Lewa kolumna: Lodówka -->
+        <aside class="lg:col-span-4 bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4 lg:sticky lg:top-20">
+          <div class="flex items-center justify-between">
+            <h2 class="text-base font-bold text-white flex items-center gap-2">
+              <i data-lucide="refrigerator" class="w-4 h-4 text-emerald-400"></i>
+              Twoja lodówka
+            </h2>
+            <span id="fridge-count" class="text-xs font-medium text-slate-400">0 składników</span>
+          </div>
+
+          <form id="add-ingredient-form" class="flex gap-2">
+            <input
+              id="ingredient-input"
+              type="text"
+              placeholder="Np. jajka, ziemniaki, ser..."
+              class="flex-1 bg-slate-950 border border-slate-700 focus:border-emerald-500 rounded-xl px-3.5 py-2 text-sm text-white placeholder-slate-500 outline-none"
+            />
+            <button
+              type="submit"
+              class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold flex items-center gap-1 shrink-0"
+            >
+              <i data-lucide="plus" class="w-4 h-4"></i>
+              <span>Dodaj</span>
+            </button>
+          </form>
+
+          <div>
+            <p class="text-xs font-medium text-slate-400 mb-2">Szybkie tagi:</p>
+            <div id="quick-tags-container" class="flex flex-wrap gap-1.5"></div>
+          </div>
+
+          <div class="pt-3 border-t border-slate-800">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-medium text-slate-400">Składniki w lodówce:</span>
+              <button type="button" onclick="clearFridge()" class="text-xs text-rose-400 hover:text-rose-300">
+                Wyczyść wszystko
+              </button>
+            </div>
+            <div id="fridge-list" class="flex flex-wrap gap-2 min-h-[42px]"></div>
+          </div>
+        </aside>
+
+        <!-- Prawa kolumna: Filtry i dopasowane przepisy -->
+        <div class="lg:col-span-8 space-y-4">
+          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h2 class="text-base font-bold text-white">Dopasowane przepisy Zero Waste</h2>
+                <p id="matching-summary" class="text-xs text-slate-400">
+                  Dodaj składniki z lewej strony, aby zobaczyć dopasowanie.
+                </p>
+              </div>
+              <div class="flex items-center gap-2">
+                <input
+                  id="search-recipe-input"
+                  type="text"
+                  oninput="renderRecipes()"
+                  placeholder="Szukaj dania..."
+                  class="bg-slate-950 border border-slate-700 focus:border-emerald-500 rounded-xl px-3 py-1.5 text-sm text-white placeholder-slate-500 outline-none w-full sm:w-48"
+                />
+              </div>
+            </div>
+
+            <!-- Filtry kategorii -->
+            <div id="category-filters" class="flex flex-wrap gap-1.5 pt-1"></div>
+          </div>
+
+          <div id="recipes-grid" class="grid sm:grid-cols-2 gap-4"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ZAKŁADKA 2: PLANER 7-DNIOWY -->
+    <section id="tab-planner" class="hidden space-y-4">
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-lg font-bold text-white">Plan posiłków na 7 dni</h2>
+          <p class="text-xs text-slate-400">Zaplanuj obiady i kolacje, aby kupować tylko brakujące składniki</p>
+        </div>
+        <button type="button" onclick="clearPlanner()" class="px-3.5 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 text-xs font-semibold">
+          Wyczyść plan tygodnia
+        </button>
+      </div>
+      <div id="planner-grid" class="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4"></div>
+    </section>
+
+    <!-- ZAKŁADKA 3: LISTA ZAKUPÓW -->
+    <section id="tab-shopping" class="hidden space-y-4 max-w-2xl mx-auto">
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-lg font-bold text-white">Lista zakupów</h2>
+            <p class="text-xs text-slate-400">Brakujące produkty dodane z przepisów lub wpisane ręcznie</p>
+          </div>
+          <button type="button" onclick="clearCheckedShopping()" class="text-xs text-emerald-400 hover:text-emerald-300 font-medium">
+            Usuń kupione
+          </button>
+        </div>
+
+        <form id="add-shopping-form" class="flex gap-2">
+          <input
+            id="shopping-input"
+            type="text"
+            placeholder="Dodaj produkt do kupienia..."
+            class="flex-1 bg-slate-950 border border-slate-700 focus:border-emerald-500 rounded-xl px-3.5 py-2 text-sm text-white placeholder-slate-500 outline-none"
+          />
+          <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold">
+            Dodaj
+          </button>
+        </form>
+
+        <ul id="shopping-list" class="divide-y divide-slate-800"></ul>
+      </div>
+    </section>
+
+    <!-- ZAKŁADKA 4: GOTOWOŚĆ DO GOOGLE PLAY / PWA -->
+    <section id="tab-store" class="hidden space-y-4 max-w-3xl mx-auto">
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4">
+          <div>
+            <h2 class="text-lg font-bold text-white">Pakowanie pod Google Play (PWA / TWA)</h2>
+            <p class="text-xs text-slate-400">Aplikacja ma wbudowany manifest PWA, ikonę oraz lokalne przechowywanie danych</p>
+          </div>
+          <span id="pwa-status-badge" class="text-xs font-semibold px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+            Manifest aktywny
+          </span>
+        </div>
+
+        <ol class="list-decimal list-inside space-y-2.5 text-xs sm:text-sm text-slate-200">
+          <li><strong>Opublikuj ten plik na HTTPS:</strong> Wrzuć <code class="text-emerald-300">index.html</code> na darmowy hosting obsługujący HTTPS (np. GitHub Pages, Netlify lub Vercel).</li>
+          <li><strong>Wygeneruj paczkę Android (.aab):</strong> Wklej adres URL swojej strony do narzędzia <strong>PWABuilder</strong> lub użyj <strong>Capacitor / Bubblewrap</strong>, aby pobrać plik <code class="text-emerald-300">.aab</code>.</li>
+          <li><strong>Wgraj do Google Play Console:</strong> Dodaj ikonę 512×512 px, zrzuty ekranu, wypełnij ankietę bezpieczeństwa danych i prześlij pakiet <code class="text-emerald-300">.aab</code>.</li>
+        </ol>
+
+        <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 space-y-2">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-emerald-400">Skondensowana Polityka Prywatności (do formularza Google Play)</h3>
+          <p class="text-xs text-slate-300 leading-relaxed">
+            ZeroWaste Chef przechowuje składniki z lodówki, 7-dniowy plan posiłków oraz listę zakupów wyłącznie lokalnie na urządzeniu użytkownika. Aplikacja nie wymaga zakładania konta, nie sprzedaje danych osobowych i nie wysyła Twojej listy zakupów ani zawartości lodówki na zewnętrzne serwery.
+          </p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal szczegółów przepisu -->
+  <div id="recipe-modal" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-sm p-4 flex items-center justify-center">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-xl w-full max-h-[90vh] overflow-y-auto p-6 relative space-y-4">
+      <button
+        type="button"
+        onclick="closeRecipeModal()"
+        class="absolute top-4 right-4 w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center"
+        aria-label="Zamknij"
+      >
+        <i data-lucide="x" class="w-4 h-4"></i>
+      </button>
+      <div id="recipe-modal-body" class="space-y-4"></div>
+    </div>
+  </div>
+
+  <!-- Powiadomienie toast -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden bg-slate-800 border border-emerald-500/40 text-white px-4 py-2.5 rounded-xl shadow-xl text-xs font-medium"></div>
+
+  <script>
+    // =========================================================================
+    // 1. MODULARNA BAZA PRZEPISÓW ZERO WASTE (40 RÓŻNORODNYCH DAŃ)
+    // Podzielona na kategorie, aby łatwo utrzymywać i rozbudowywać katalog.
+    // =========================================================================
+    const BASE_RECIPES = [
+      // --- ŚNIADANIA I KOLACJE (10) ---
+      {
+        id: 'r01',
+        title: 'Jajecznica z czerstwym chlebem i szczypiorkiem',
+        category: 'Śniadanie',
+        time: 12,
+        ingredients: ['jajka', 'chleb', 'masło', 'szczypiorek'],
+        steps: [
+          'Pokrój czerstwy chleb w kostkę i zrumień go na maśle.',
+          'Wlej roztrzepane jajka i mieszaj na małym ogniu do uzyskania kremowej konsystencji.',
+          'Posyp posiekanym szczypiorkiem i podawaj od razu.'
+        ],
+        tip: 'Wczorajszy chleb świetnie chłonie masło i nie rozpada się podczas smażenia.'
+      },
+      {
+        id: 'r02',
+        title: 'Grzanki francuskie z dojrzałym bananem i cynamonem',
+        category: 'Śniadanie',
+        time: 15,
+        ingredients: ['chleb', 'jajka', 'mleko', 'banan', 'cynamon'],
+        steps: [
+          'Rozgnieć dojrzałego banana widelcem i wymieszaj z jajkiem, mlekiem oraz cynamonem.',
+          'Namocz kromki chleba w masie z obu stron.',
+          'Smaż na złoty kolor na patelni z odrobiną tłuszczu.'
+        ],
+        tip: 'Miękkie, brązowiejące banany są najsłodsze i nie wymagają dodatku cukru.'
+      },
+      {
+        id: 'r03',
+        title: 'Tosty zapiekane z resztkami sera i wędliny',
+        category: 'Kolacja',
+        time: 10,
+        ingredients: ['chleb', 'ser', 'szynka', 'pomidor', 'masło'],
+        steps: [
+          'Posmaruj kromki chleba cienką warstwą masła.',
+          'Ułóż plastry szynki, pomidora i starty ser.',
+          'Zapiekaj w piekarniku lub pod przykryciem na patelni aż ser się roztopi.'
+        ],
+        tip: 'Idealny sposób na wykorzystanie końcówek serów i pojedynczych plastrów wędliny.'
+      },
+      {
+        id: 'r04',
+        title: 'Owsianka na noc z jabłkiem i orzechami',
+        category: 'Śniadanie',
+        time: 10,
+        ingredients: ['płatki owsiane', 'jogurt', 'jabłko', 'orzechy', 'miód'],
+        steps: [
+          'Wymieszaj płatki owsiane z jogurtem naturalnym i odrobiną wody lub mleka.',
+          'Zetrzyj jabłko na tarce i dodaj wraz z posiekanymi orzechami.',
+          'Wstaw do lodówki na minimum kilka godzin, przed podaniem dodaj miód.'
+        ],
+        tip: 'Lekko pomarszczone jabłka świetnie zmiękczą się w owsiance przez noc.'
+      },
+      {
+        id: 'r05',
+        title: 'Omlet z resztkami warzyw i sera',
+        category: 'Śniadanie',
+        time: 15,
+        ingredients: ['jajka', 'ser', 'papryka', 'cebula', 'olej'],
+        steps: [
+          'Podsmaż drobno pokrojoną cebulę i paprykę na oleju.',
+          'Wlej roztrzepane jajka i smaż pod przykryciem na małym ogniu.',
+          'Posyp startym serem, złóż omlet na pół i przełóż na talerz.'
+        ],
+        tip: 'Do omletu pasują niemal wszystkie małe resztki warzyw pozostałe z obiadu.'
+      },
+      {
+        id: 'r06',
+        title: 'Pasta twarogowa z rzodkiewką, ogórkiem i koperkiem',
+        category: 'Śniadanie',
+        time: 10,
+        ingredients: ['twaróg', 'jogurt', 'rzodkiewka', 'ogórek', 'koperek'],
+        steps: [
+          'Rozgnieć twaróg z łyżką lub dwiema jogurtu naturalnego.',
+          'Dodaj drobno posiekane warzywa oraz koperek.',
+          'Dopraw solą i pieprzem, podawaj ze świeżym lub podsuszonym pieczywem.'
+        ],
+        tip: 'Jogurt pomoże uratować zbyt suchy twaróg, który zaczyna tracić świeżość.'
+      },
+      {
+        id: 'r07',
+        title: 'Placuszki twarogowe z jabłkiem',
+        category: 'Śniadanie',
+        time: 20,
+        ingredients: ['twaróg', 'jajka', 'mąka', 'jabłko', 'olej'],
+        steps: [
+          'Połącz twaróg z jajkiem, mąką i startym jabłkiem na gęste ciasto.',
+          'Nakładaj porcje łyżką na rozgrzany olej.',
+          'Smaż na złoto z obu stron i odsącz na ręczniku papierowym.'
+        ],
+        tip: 'Jeśli twaróg jest lekko ziarnisty, warto go wcześniej przecisnąć przez sitko.'
+      },
+      {
+        id: 'r08',
+        title: 'Sałatka ziemniaczana z ogórkiem kiszonym i cebulą',
+        category: 'Kolacja',
+        time: 15,
+        ingredients: ['ziemniaki', 'ogórek kiszony', 'cebula', 'musztarda', 'olej'],
+        steps: [
+          'Pokrój ugotowane ziemniaki z wczoraj w plastry lub kostkę.',
+          'Dodaj pokrojony ogórek kiszony i cienkie piórka cebuli.',
+          'Wymieszaj z sosem z oleju, musztardy, soli i pieprzu.'
+        ],
+        tip: 'Ziemniaki ugotowane dzień wcześniej lepiej trzymają kształt w sałatce.'
+      },
+      {
+        id: 'r09',
+        title: 'Zapiekanka chlebowa z pomidorami i ziołami',
+        category: 'Kolacja',
+        time: 20,
+        ingredients: ['chleb', 'pomidor', 'jajka', 'mleko', 'ser'],
+        steps: [
+          'Pokrój chleb w kostkę i ułóż w naczyniu żaroodpornym z plastrami pomidora.',
+          'Roztrzep jajka z mlekiem, zalej całość i posyp serem.',
+          'Piecz w 180°C przez około 15–18 minut do zarumienienia.'
+        ],
+        tip: 'Świetny sposób na czerstwą bułkę lub chleb, który stracił chrupkość.'
+      },
+      {
+        id: 'r10',
+        title: 'Szakszuka na resztkach pomidorów i papryki',
+        category: 'Śniadanie',
+        time: 20,
+        ingredients: ['jajka', 'pomidor', 'papryka', 'cebula', 'czosnek'],
+        steps: [
+          'Podsmaż cebulę i czosnek, dodaj paprykę oraz pokrojone pomidory lub sos pomidorowy.',
+          'Zrób w sosie zagłębienia i wbij w nie jajka.',
+          'Przykryj pokrywką i duś, aż białka się zetną, a żółtka pozostaną płynne.'
+        ],
+        tip: 'Wykorzystaj miękkie pomidory i końcówkę passaty lub koncentratu.'
+      },
+
+      // --- OBIADY I DANIA GŁÓWNE (15) ---
+      {
+        id: 'r11',
+        title: 'Smażony ryż z warzywami i jajkiem',
+        category: 'Obiad',
+        time: 18,
+        ingredients: ['ryż', 'jajka', 'marchewka', ' groszek', 'cebula', 'sos sojowy'],
+        steps: [
+          'Podsmaż posiekaną cebulę i startą marchewkę na rozgrzanym tłuszczu.',
+          'Dodaj ugotowany, zimny ryż oraz groszek i smaż przez kilka minut.',
+          'Przesuń ryż na bok, wbij jajko, wymieszaj po ścięciu i dopraw sosem sojowym.'
+        ],
+        tip: 'Zimny ryż z lodówki jest najlepszy — nie skleja się podczas smażenia.'
+      },
+      {
+        id: 'r12',
+        title: 'Makaron z tuńczykiem, pomidorami i czosnkiem',
+        category: 'Obiad',
+        time: 20,
+        ingredients: ['makaron', 'tuńczyk', 'pomidor', 'czosnek', 'oliwa'],
+        steps: [
+          'Ugotuj makaron al dente, zachowując trochę wody z gotowania.',
+          'Na oliwie zeszklij czosnek, dodaj pomidory i odcedzonego tuńczyka.',
+          'Połącz z makaronem i kilkoma łyżkami wody z gotowania dla kremowego sosu.'
+        ],
+        tip: 'Skrobia z wody po makaronie wiąże sos bez konieczności używania śmietany.'
+      },
+      {
+        id: 'r13',
+        title: 'Zapiekanka makaronowa z warzywami i serem',
+        category: 'Obiad',
+        time: 30,
+        ingredients: ['makaron', 'brokuł', 'ser', 'śmietana', 'jajka'],
+        steps: [
+          'Wymieszaj ugotowany makaron z różyczkami brokułu i przełóż do formy.',
+          'Połącz jajko ze śmietaną i połową sera, zalej zapiekankę i posyp resztą sera.',
+          'Piecz w 180°C przez około 20 minut aż wierzch się zarumieni.'
+        ],
+        tip: 'Do środka możesz dorzucić każde ugotowane lub upieczone warzywo z lodówki.'
+      },
+      {
+        id: 'r14',
+        title: 'Placki ziemniaczane z koperkiem',
+        category: 'Obiad',
+        time: 25,
+        ingredients: ['ziemniaki', 'cebula', 'jajka', 'mąka', 'olej'],
+        steps: [
+          'Zetrzyj ziemniaki i cebulę na tarce, dokładnie odciśnij nadmiar płynu.',
+          'Dodaj jajko, mąkę, sól i pieprz, po czym wymieszaj.',
+          'Smaż cienkie placki na rozgrzanym oleju na chrupiący brąz.'
+        ],
+        tip: 'Odciśniętego soku ziemniaczanego nie wylewaj — na dnie osadzi się naturalna skrobia.'
+      },
+      {
+        id: 'r15',
+        title: 'Kopytka z wody z masłem i bułką tartą',
+        category: 'Obiad',
+        time: 25,
+        ingredients: ['ziemniaki', 'mąka', 'jajka', 'masło', 'bułka tarta'],
+        steps: [
+          'Przeciśnij ugotowane ziemniaki przez praskę lub ugnieć, dodaj jajko i mąkę.',
+          'Uformuj wałeczki i pokrój pod skosem w kopytka.',
+          'Gotuj partiami w osolonym wrzątku, aż wypłyną, a potem okrasz zrumienioną bułką na maśle.'
+        ],
+        tip: 'Świetny sposób na wykorzystanie ziemniaków pozostałych z wczorajszego obiadu.'
+      },
+      {
+        id: 'r16',
+        title: 'Risotto z resztkami pieczarek i natką pietruszki',
+        category: 'Obiad',
+        time: 30,
+        ingredients: ['ryż', 'pieczarki', 'cebula', 'masło', 'ser'],
+        steps: [
+          'Zeszklij cebulę na maśle, dodaj pokrojone pieczarki i ryż do risotto lub zwykły.',
+          'Dolewaj stopniowo ciepły bulion lub wodę, mieszając aż ryż wchłonie płyn.',
+          'Na koniec wmieszaj starty ser, łyżkę masła i posiekaną natkę pietruszki.'
+        ],
+        tip: 'Łodyżki pieczarek i natki pietruszki drobno posiekaj i dodaj do sosu.'
+      },
+      {
+        id: 'r17',
+        title: 'Leczo warzywne z cukinią, papryką i kiełbasą',
+        category: 'Obiad',
+        time: 35,
+        ingredients: ['cukinia', 'papryka', 'pomidor', 'cebula', 'kiełbasa'],
+        steps: [
+          'Podsmaż pokrojoną cebulę i kawałki kiełbasy.',
+          'Dodaj paprykę oraz pokrojoną cukinię i duś pod przykryciem.',
+          'Wrzuć pomidory, dopraw i duś do uzyskania gęstego sosu.'
+        ],
+        tip: 'Młodej cukinii nie trzeba obierać — jej skórka jest cienka i odżywcza.'
+      },
+      {
+        id: 'r18',
+        title: 'Makaron z pesto z natki pietruszki i orzechów',
+        category: 'Obiad',
+        time: 15,
+        ingredients: ['makaron', 'natka pietruszki', 'czosnek', 'orzechy', 'oliwa'],
+        steps: [
+          'Zmiksuj lub drobno posiekaj natkę pietruszki, czosnek, orzechy i oliwę.',
+          'Dopraw solą, pieprzem i ewentualnie odrobiną startego sera.',
+          'Wymieszaj pastę z gorącym makaronem.'
+        ],
+        tip: 'Zamiast kupować małe pęczki drogich ziół, zrób pesto z więdnącej natki pietruszki.'
+      },
+      {
+        id: 'r19',
+        title: 'Curry z ciecierzycy i szpinaku z ryżem',
+        category: 'Obiad',
+        time: 25,
+        ingredients: ['ciecierzyca', 'szpinak', 'pomidor', 'cebula', 'ryż'],
+        steps: [
+          'Podsmaż cebulę z przyprawami, dodaj pomidory oraz odsączoną ciecierzycę.',
+          'Duś przez kilka minut, a na koniec wrzuć świeży lub mrożony szpinak.',
+          'Podawaj z ugotowanym ryżem.'
+        ],
+        tip: 'Szpinak błyskawicznie traci objętość — sprawdzi się nawet niewielka garść z lodówki.'
+      },
+      {
+        id: 'r20',
+        title: 'Faszerowane ziemniaki zapiekane z twarogiem i szczypiorkiem',
+        category: 'Obiad',
+        time: 40,
+        ingredients: ['ziemniaki', 'twaróg', 'szczypiorek', 'masło', 'ser'],
+        steps: [
+          'Upiecz lub ugotuj ziemniaki w mundurkach, przekrój na pół i wydrąż środek.',
+          'Wymieszaj miąższ z twarogiem, masłem, szczypiorkiem i przyprawami.',
+          'Napełnij łupinki, posyp serem i zapiecz przez 10–12 minut.'
+        ],
+        tip: 'Skórki upieczonych ziemniaków są chrupiące i pełne błonnika — nie wyrzucaj ich.'
+      },
+      {
+        id: 'r21',
+        title: 'Makaron aglio e olio z resztkami warzyw',
+        category: 'Obiad',
+        time: 15,
+        ingredients: ['makaron', 'czosnek', 'oliwa', 'brokuł', 'ser'],
+        steps: [
+          'Ugotuj makaron wraz z małymi kawałkami brokułu w ostatnich 3 minutach gotowania.',
+          'Na oliwie delikatnie podgrzej posiekany czosnek (nie przypalając go).',
+          'Połącz makaron z warzywami i czosnkową oliwą, posyp serem.'
+        ],
+        tip: 'Szybkie danie, które ratuje pojedyncze warzywa i końcówki makaronu.'
+      },
+      {
+        id: 'r22',
+        title: 'Kasza gryczana z pieczarkami i cebulą',
+        category: 'Obiad',
+        time: 25,
+        ingredients: ['kasza gryczana', 'pieczarki', 'cebula', 'masło', 'koperek'],
+        steps: [
+          'Ugotuj kaszę gryczaną na sypko.',
+          'Na maśle zeszklij cebulę i usmaż pokrojone pieczarki.',
+          'Wymieszaj kaszę z grzybami i posyp świeżym koperkiem.'
+        ],
+        tip: 'Kaszę pozostałą z obiadu możesz kolejnego dnia podsmażyć z jajkiem lub warzywami.'
+      },
+      {
+        id: 'r23',
+        title: 'Quesadilla z resztkami kurczaka, sera i fasoli',
+        category: 'Obiad',
+        time: 15,
+        ingredients: ['tortilla', 'kurczak', 'ser', 'fasola', 'kukurydza'],
+        steps: [
+          'Na połowie placka tortilli ułóż rozdrobnionego kurczaka, fasolę, kukurydzę i ser.',
+          'Złóż na pół i podpiekaj na suchej patelni po 2–3 minuty na stronę.',
+          'Pokrój na trójkąty i podawaj z sosem lub jogurtem.'
+        ],
+        tip: 'Doskonały sposób na wykorzystanie resztek pieczonego lub gotowanego mięsa.'
+      },
+      {
+        id: 'r24',
+        title: 'Zapiekanka z kapusty, ziemniaków i kiełbasy',
+        category: 'Obiad',
+        time: 35,
+        ingredients: ['kapusta', 'ziemniaki', 'kiełbasa', 'cebula', 'olej'],
+        steps: [
+          'Podsmaż posiekaną cebulę i pokrojoną kiełbasę.',
+          'Dodaj poszatkowaną kapustę oraz pokrojone ziemniaki, podlej odrobiną wody.',
+          'Duś lub zapiekaj pod przykryciem do miękkości składników.'
+        ],
+        tip: 'Głąb i zewnętrzne liście kapusty również możesz cienko poszatkować i dorzucić.'
+      },
+      {
+        id: 'r25',
+        title: 'Gulasz warzywny z soczewicą i marchewką',
+        category: 'Obiad',
+        time: 30,
+        ingredients: ['soczewica', 'marchewka', 'cebula', 'pomidor', 'czosnek'],
+        steps: [
+          'Zeszklij cebulę i czosnek, dodaj pokrojoną marchewkę.',
+          'Wsyp przepłukaną soczewicę, dodaj pomidory i bulion lub wodę.',
+          'Gotuj około 20 minut, aż soczewica i marchewka zmiękną.'
+        ],
+        tip: 'Soczewica nie wymaga namaczania i szybko tworzy sycący, gęsty gulasz.'
+      },
+
+      // --- ZUPY (8) ---
+      {
+        id: 'r26',
+        title: 'Krem z pieczonych pomidorów i resztek warzyw',
+        category: 'Zupa',
+        time: 30,
+        ingredients: ['pomidor', 'marchewka', 'cebula', 'czosnek', 'oliwa'],
+        steps: [
+          'Przekrój pomidory, cebulę i marchewkę, skrop oliwą i upiecz lub podduś.',
+          'Zalej bulionem lub wodą i gotuj jeszcze przez 10 minut.',
+          'Zblenduj na gładki krem i dopraw solą, pieprzem oraz ziołami.'
+        ],
+        tip: 'Zupa krem wybacza drobne różnice w proporcjach warzyw — to najbardziej zero-waste potrawa.'
+      },
+      {
+        id: 'r27',
+        title: 'Zupa ziemniaczana z koperkiem i grzankami',
+        category: 'Zupa',
+        time: 25,
+        ingredients: ['ziemniaki', 'marchewka', 'cebula', 'chleb', 'koperek'],
+        steps: [
+          'Podsmaż cebulę, dodaj pokrojone ziemniaki i marchewkę.',
+          'Zalej wodą lub bulionem i gotuj do miękkości warzyw.',
+          'Podawaj z posiekanym koperkiem i grzankami z czerstwego chleba.'
+        ],
+        tip: 'Czerstwy chleb pokrojony w kostkę i podpieczony zastąpi świeże pieczywo.'
+      },
+      {
+        id: 'r28',
+        title: 'Zupa ogórkowa na resztkach bulionu',
+        category: 'Zupa',
+        time: 25,
+        ingredients: ['ogórek kiszony', 'ziemniaki', 'marchewka', 'śmietana', 'koperek'],
+        steps: [
+          'Ugotuj ziemniaki i startą marchewkę w bulionie lub wodzie.',
+          'Dodaj starte ogórki kiszone i gotuj jeszcze kilka minut.',
+          'Zahartuj śmietanę odrobiną gorącej zupy, wymieszaj i dodaj koperek.'
+        ],
+        tip: 'Jeśli ogórki są bardzo kwaśne, dolej trochę wody z ogórków dopiero pod koniec.'
+      },
+      {
+        id: 'r29',
+        title: 'Krem z brokuła z grzankami czosnkowymi',
+        category: 'Zupa',
+        time: 20,
+        ingredients: ['brokuł', 'ziemniaki', 'czosnek', 'chleb', 'masło'],
+        steps: [
+          'Ugotuj różyczki i łodygę brokułu wraz z pokrojonym ziemniakiem.',
+          'Zmiksuj całość na gładki krem, dopraw solą i pieprzem.',
+          'Podsmaż kostki chleba na maśle z czosnkiem i podaj z zupą.'
+        ],
+        tip: 'Obierz twardą skórkę z łodygi brokułu — jej wnętrze jest pyszne i trafia do zupy.'
+      },
+      {
+        id: 'r30',
+        title: 'Zupa jarzynowa z resztek warzyw z lodówki',
+        category: 'Zupa',
+        time: 30,
+        ingredients: ['marchewka', 'seler', 'por', 'ziemniaki', 'groszek'],
+        steps: [
+          'Pokrój wszystkie dostępne warzywa korzeniowe i pora.',
+          'Podsmaż krótko na maśle lub oleju, a następnie zalej wodą.',
+          'Gotuj do miękkości warzyw i dopraw ulubionymi ziołami.'
+        ],
+        tip: 'Świetna okazja, aby zużyć pojedyncze sztuki warzyw, które zalegają w szufladzie.'
+      },
+      {
+        id: 'r31',
+        title: 'Krem z dyni lub marchewki z imbirem',
+        category: 'Zupa',
+        time: 25,
+        ingredients: ['marchewka', 'cebula', 'czosnek', 'imbir', 'masło'],
+        steps: [
+          'Podsmaż cebulę, czosnek i starty imbir na maśle.',
+          'Dodaj pokrojoną marchewkę, zalej wodą lub bulionem i ugotuj do miękkości.',
+          'Zmiksuj na gładki krem i dopraw do smaku.'
+        ],
+        tip: 'Imbir świetnie ożywia smak prostych warzyw korzeniowych.'
+      },
+      {
+        id: 'r32',
+        title: 'Zupa ryżowa z pomidorami i ziołami',
+        category: 'Zupa',
+        time: 20,
+        ingredients: ['ryż', 'pomidor', 'cebula', 'marchewka', 'natka pietruszki'],
+        steps: [
+          'Zeszklij cebulę i zetrzyj marchewkę, dodaj pomidory i chwilę podduś.',
+          'Wlej bulion lub wodę, dodaj ryż i gotuj aż będzie miękki.',
+          'Przed podaniem posyp posiekaną natką pietruszki.'
+        ],
+        tip: 'Możesz użyć ugotowanego wcześniej ryżu — wrzuć go pod koniec gotowania.'
+      },
+      {
+        id: 'r33',
+        title: 'Zupa fasolowa z wędzonką lub kiełbasą',
+        category: 'Zupa',
+        time: 30,
+        ingredients: ['fasola', 'kiełbasa', 'ziemniaki', 'marchewka', 'cebula'],
+        steps: [
+          'Podsmaż pokrojoną kiełbasę z cebulą i marchewką.',
+          'Dodaj pokrojone ziemniaki, zalej bulionem i gotuj do miękkości.',
+          'Na kilka minut przed końcem dodaj odsączoną fasolę z puszki.'
+        ],
+        tip: 'Fasola z puszki skraca czas gotowania i świetnie zagęszcza zupę.'
+      },
+
+      // --- DESERY I PRZEKĄSKI ZERO WASTE (7) ---
+      {
+        id: 'r34',
+        title: 'Chrupiące chipsy z obierek ziemniaczanych',
+        category: 'Przekąska',
+        time: 15,
+        ingredients: ['ziemniaki', 'olej', 'sól', 'papryka'],
+        steps: [
+          'Dokładnie umyj ziemniaki przed obraniem, aby skórki były czyste.',
+          'Wymieszaj obierki z olejem, solą i słodką papryką.',
+          'Piecz w piekarniku lub air fryerze w 190°C przez 10–14 minut, mieszając w połowie.'
+        ],
+        tip: 'Zamiast wyrzucać obierki po ziemniakach, zamień je w chrupiącą przekąskę.'
+      },
+      {
+        id: 'r35',
+        title: 'Pieczone jabłka z cynamonem i płatkami owsianymi',
+        category: 'Deser',
+        time: 25,
+        ingredients: ['jabłko', 'płatki owsiane', 'cynamon', 'masło', 'miód'],
+        steps: [
+          'Wydrąż gniazda nasienne z jabłek lub pokrój owoce na ćwiartki.',
+          'Wymieszaj płatki owsiane z cynamonem, miodem i odrobiną masła.',
+          'Piecz w 180°C przez około 20 minut aż jabłka zmiękną, a kruszonka się zrumieni.'
+        ],
+        tip: 'Świetny deser z lekko miękkich jabłek, które nie nadają się już do chrupania na surowo.'
+      },
+      {
+        id: 'r36',
+        title: 'Placuszki bananowe z dwóch składników',
+        category: 'Deser',
+        time: 12,
+        ingredients: ['banan', 'jajka', 'cynamon', 'olej'],
+        steps: [
+          'Rozgnieć bardzo dojrzałego banana widelcem i połącz z jajkiem oraz cynamonem.',
+          'Smaż małe placuszki na lekko natłuszczonej patelni po 1–2 minuty na stronę.',
+          'Podawaj z owocami lub jogurtem.'
+        ],
+        tip: 'Im ciemniejsza skórka banana, tym słodsze i bardziej aromatyczne placuszki.'
+      },
+      {
+        id: 'r37',
+        title: 'Crumble owocowe z resztek owoców i płatków',
+        category: 'Deser',
+        time: 30,
+        ingredients: ['jabłko', 'banan', 'płatki owsiane', 'masło', 'cynamon'],
+        steps: [
+          'Pokrój owoce i ułóż je w naczyniu żaroodpornym.',
+          'Zrób kruszonkę z płatków owsianych, masła i cynamonu, przykryj nią owoce.',
+          'Piecz w 180°C przez około 20–25 minut.'
+        ],
+        tip: 'Możesz połączyć różne owoce, których zostało po kilka sztuk w misce.'
+      },
+      {
+        id: 'r38',
+        title: 'Cynamonowe paluszki z czerstwego chleba',
+        category: 'Deser',
+        time: 12,
+        ingredients: ['chleb', 'masło', 'cynamon', 'miód'],
+        steps: [
+          'Pokrój czerstwy chleb w podłużne paski.',
+          'Posmaruj roztopionym masłem, oprósz cynamonem i skrop odrobiną miodu.',
+          'Zapiecz w piekarniku lub na patelni aż będą chrupiące.'
+        ],
+        tip: 'Szybka przekąska do kawy lub herbaty z pieczywa, które straciło świeżość.'
+      },
+      {
+        id: 'r39',
+        title: 'Koktajl z banana, jogurtu i resztek owoców',
+        category: 'Deser',
+        time: 5,
+        ingredients: ['banan', 'jogurt', 'jabłko', 'miód'],
+        steps: [
+          'Wrzuć pokrojone owoce, jogurt naturalny i odrobinę miodu do blendera.',
+          'Zmiksuj na gładki koktajl przez około 30–40 sekund.',
+          'Przelej do szklanki i wypij od razu.'
+        ],
+        tip: 'Koktajl to błyskawiczny sposób na uratowanie miękkich owoców i końcówki jogurtu.'
+      },
+      {
+        id: 'r40',
+        title: 'Chrupiące grzanki czosnkowe na przekąskę',
+        category: 'Przekąska',
+        time: 10,
+        ingredients: ['chleb', 'czosnek', 'oliwa', 'ser'],
+        steps: [
+          'Pokrój pieczywo na kromki lub słupki.',
+          'Natrzyj lub posmaruj oliwą wymieszaną z przeciśniętym czosnkiem.',
+          'Posyp startym serem i podpiecz w piekarniku lub na patelni.'
+        ],
+        tip: 'Świetna przekąska do zupy lub na wieczór, gdy pieczywo jest już wczorajsze.'
+      }
+    ];
+
+    const QUICK_TAGS = [
+      'jajka', 'chleb', 'ziemniaki', 'pomidor', 'ser', 'cebula',
+      'marchewka', 'makaron', 'ryż', 'banan', 'jabłko', 'jogurt'
+    ];
+
+    const CATEGORIES = ['Wszystkie', 'Śniadanie', 'Obiad', 'Kolacja', 'Zupa', 'Przekąska', 'Deser'];
+    const DAYS_OF_WEEK = ['Poniedziałek', 'Wtorek', 'Środa', 'Czwartek', 'Piątek', 'Sobota', 'Niedziela'];
+
+    const STORAGE_KEYS = {
+      fridge: 'zw_fridge_v2',
+      planner: 'zw_planner_v2',
+      shopping: 'zw_shopping_v2'
+    };
+
+    // =========================================================================
+    // 2. STAN APLIKACJI I BEZPIECZNY ZAPIS LOKALNY
+    // =========================================================================
+    let state = {
+      fridge: ['jajka', 'chleb', 'pomidor', 'ser'],
+      planner: {},
+      shopping: [],
+      selectedCategory: 'Wszystkie'
+    };
+
+    function safeGetJSON(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch (e) {
+        return fallback;
+      }
+    }
+
+    function safeSetJSON(key, value) {
+      try {
+        localStorage.setItem(key, JSON.stringify(value));
+      } catch (e) {
+        // Ignorujemy błędy dostępu do pamięci przeglądarki
+      }
+    }
+
+    function loadState() {
+      state.fridge = safeGetJSON(STORAGE_KEYS.fridge, ['jajka', 'chleb', 'pomidor', 'ser']);
+      state.planner = safeGetJSON(STORAGE_KEYS.planner, {});
+      state.shopping = safeGetJSON(STORAGE_KEYS.shopping, []);
+    }
+
+    function saveState() {
+      safeSetJSON(STORAGE_KEYS.fridge, state.fridge);
+      safeSetJSON(STORAGE_KEYS.planner, state.planner);
+      safeSetJSON(STORAGE_KEYS.shopping, state.shopping);
+    }
+
+    function normalizeText(text) {
+      return String(text || '')
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/ł/g, 'l')
+        .trim();
+    }
+
+    function hasIngredientInFridge(ingredient) {
+      const target = normalizeText(ingredient);
+      return state.fridge.some((item) => {
+        const normItem = normalizeText(item);
+        return normItem === target || normItem.includes(target) || target.includes(normItem);
+      });
+    }
+
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      if (!toast) return;
+      toast.textContent = message;
+      toast.classList.remove('hidden');
+      clearTimeout(showToast._timer);
+      showToast._timer = setTimeout(() => {
+        toast.classList.add('hidden');
+      }, 2400);
+    }
+
+    function refreshIcons() {
+      if (window.lucide && typeof window.lucide.createIcons === 'function') {
+        window.lucide.createIcons();
+      }
+    }
+
+    // =========================================================================
+    // 3. NAWIGACJA ZAKŁADEK
+    // =========================================================================
+    function switchTab(tabName) {
+      const tabs = ['fridge', 'planner', 'shopping', 'store'];
+      tabs.forEach((t) => {
+        const section = document.getElementById(`tab-${t}`);
+        const btn = document.getElementById(`nav-${t}`);
+        if (section) section.classList.toggle('hidden', t !== tabName);
+        if (btn) {
+          if (t === tabName) {
+            btn.className = 'nav-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium flex items-center gap-1.5 bg-emerald-600 text-white';
+          } else {
+            btn.className = 'nav-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium flex items-center gap-1.5 text-slate-300 hover:text-white';
+          }
+        }
+      });
+
+      if (tabName === 'planner') renderPlanner();
+      if (tabName === 'shopping') renderShopping();
+      refreshIcons();
+    }
+
+    // =========================================================================
+    // 4. LODÓWKA I SZYBKIE TAGI
+    // =========================================================================
+    function addIngredient(rawValue) {
+      const cleaned = String(rawValue || '').trim().toLowerCase();
+      if (!cleaned) return;
+
+      const exists = state.fridge.some((item) => normalizeText(item) === normalizeText(cleaned));
+      if (!exists) {
+        state.fridge.push(cleaned);
+        saveState();
+        renderAll();
+        showToast(`Dodano: ${cleaned}`);
+      } else {
+        showToast(`${cleaned} jest już w lodówce`);
+      }
+    }
+
+    function removeIngredient(ingredient) {
+      state.fridge = state.fridge.filter((item) => item !== ingredient);
+      saveState();
+      renderAll();
+    }
+
+    function clearFridge() {
+      state.fridge = [];
+      saveState();
+      renderAll();
+      showToast('Wyczyszczono lodówkę');
+    }
+
+    function renderQuickTags() {
+      const container = document.getElementById('quick-tags-container');
+      if (!container) return;
+
+      container.innerHTML = QUICK_TAGS.map((tag) => {
+        const active = hasIngredientInFridge(tag);
+        const cls = active
+          ? 'bg-emerald-600/25 text-emerald-300 border-emerald-500/50'
+          : 'bg-slate-950 text-slate-300 border-slate-700 hover:border-slate-500';
+        return `
+          <button
+            type="button"
+            onclick="addIngredient('${tag}')"
+            class="px-2.5 py-1 rounded-lg text-xs font-medium border transition ${cls}"
+          >
+            ${active ? '✓ ' : '+ '}${tag}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderFridge() {
+      const list = document.getElementById('fridge-list');
+      const count = document.getElementById('fridge-count');
+      if (count) count.textContent = `${state.fridge.length} składników`;
+      if (!list) return;
+
+      if (state.fridge.length === 0) {
+        list.innerHTML = '<p class="text-xs text-slate-500">Brak składników. Wpisz coś lub kliknij tag powyżej.</p>';
+        return;
+      }
+
+      list.innerHTML = state.fridge.map((item) => `
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-emerald-500/15 text-emerald-200 border border-emerald-500/30">
+          <span>${escapeHtml(item)}</span>
+          <button
+            type="button"
+            onclick="removeIngredient('${escapeAttr(item)}')"
+            class="text-emerald-300 hover:text-white"
+            aria-label="Usuń ${escapeAttr(item)}"
+          >
+            <i data-lucide="x" class="w-3.5 h-3.5"></i>
+          </button>
+        </span>
+      `).join('');
+    }
+
+    // =========================================================================
+    // 5. FILTRY, DOPASOWANIE I RENDEROWANIE PRZEPISÓW
+    // =========================================================================
+    function renderCategoryFilters() {
+      const container = document.getElementById('category-filters');
+      if (!container) return;
+
+      container.innerHTML = CATEGORIES.map((cat) => {
+        const active = state.selectedCategory === cat;
+        const cls = active
+          ? 'bg-emerald-600 text-white border-emerald-500'
+          : 'bg-slate-950 text-slate-300 border-slate-800 hover:border-slate-600';
+        return `
+          <button
+            type="button"
+            onclick="selectCategory('${cat}')"
+            class="px-3 py-1 rounded-full text-xs font-medium border transition ${cls}"
+          >
+            ${cat}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function selectCategory(category) {
+      state.selectedCategory = category;
+      renderCategoryFilters();
+      renderRecipes();
+    }
+
+    function scoreRecipe(recipe) {
+      const total = recipe.ingredients.length || 1;
+      const matched = recipe.ingredients.filter((ing) => hasIngredientInFridge(ing));
+      const missing = recipe.ingredients.filter((ing) => !hasIngredientInFridge(ing));
+      const percent = Math.round((matched.length / total) * 100);
+      return { matched, missing, percent };
+    }
+
+    function renderRecipes() {
+      const grid = document.getElementById('recipes-grid');
+      const summary = document.getElementById('matching-summary');
+      const badge = document.getElementById('recipe-total-badge');
+      if (badge) badge.textContent = `${BASE_RECIPES.length} przepisów`;
+      if (!grid) return;
+
+      const query = normalizeText(document.getElementById('search-recipe-input')?.value || '');
+
+      const filtered = BASE_RECIPES
+        .filter((recipe) => {
+          const matchesCat = state.selectedCategory === 'Wszystkie' || recipe.category === state.selectedCategory;
+          if (!matchesCat) return false;
+          if (!query) return true;
+          const inTitle = normalizeText(recipe.title).includes(query);
+          const inIng = recipe.ingredients.some((i) => normalizeText(i).includes(query));
+          return inTitle || inIng;
+        })
+        .map((recipe) => ({ recipe, ...scoreRecipe(recipe) }))
+        .sort((a, b) => b.percent - a.percent || a.missing.length - b.missing.length || a.recipe.time - b.recipe.time);
+
+      if (summary) {
+        const fullMatchCount = filtered.filter((x) => x.percent === 100).length;
+        summary.textContent = `Pokazuję ${filtered.length} z ${BASE_RECIPES.length} przepisów • ${fullMatchCount} w 100% z Twojej lodówki`;
+      }
+
+      if (filtered.length === 0) {
+        grid.innerHTML = `
+          <div class="sm:col-span-2 bg-slate-900 border border-slate-800 rounded-2xl p-8 text-center space-y-2">
+            <p class="text-sm font-semibold text-slate-200">Brak przepisów spełniających kryteria</p>
+            <p class="text-xs text-slate-400">Zmień kategorię lub wyczyść wyszukiwanie.</p>
+          </div>
+        `;
+        refreshIcons();
+        return;
+      }
+
+      grid.innerHTML = filtered.map(({ recipe, missing, percent }) => {
+        const badgeColor =
+          percent === 100
+            ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
+            : percent >= 50
+              ? 'bg-amber-500/15 text-amber-300 border-amber-500/30'
+              : 'bg-slate-800 text-slate-400 border-slate-700';
+
+        return `
+          <article class="bg-slate-900 border border-slate-800 hover:border-slate-700 rounded-2xl p-4 flex flex-col justify-between gap-4 transition">
+            <div class="space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300">
+                  ${recipe.category} • ${recipe.time} min
+                </span>
+                <span class="text-xs font-bold px-2.5 py-0.5 rounded-full border ${badgeColor}">
+                  ${percent}% dopasowania
+                </span>
+              </div>
+
+              <h3 class="text-base font-bold text-white leading-snug">${escapeHtml(recipe.title)}</h3>
+
+              <div class="flex flex-wrap gap-1.5">
+                ${recipe.ingredients.map((ing) => {
+                  const have = hasIngredientInFridge(ing);
+                  return `
+                    <span class="text-[11px] px-2 py-0.5 rounded-md border ${
+                      have
+                        ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+                        : 'bg-slate-950 text-slate-400 border-slate-800'
+                    }">
+                      ${have ? '✓' : '+'} ${escapeHtml(ing)}
+                    </span>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between gap-2 pt-3 border-t border-slate-800/80">
+              <button
+                type="button"
+                onclick="openRecipeModal('${recipe.id}')"
+                class="text-xs font-semibold text-emerald-400 hover:text-emerald-300"
+              >
+                Zobacz przepis
+              </button>
+
+              ${
+                missing.length > 0
+                  ? `<button
+                      type="button"
+                      onclick="addMissingToShopping('${recipe.id}')"
+                      class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium"
+                    >
+                      + Brakujące (${missing.length})
+                    </button>`
+                  : `<span class="text-xs font-semibold text-emerald-400">Masz wszystkie składniki!</span>`
+              }
+            </div>
+          </article>
+        `;
+      }).join('');
+
+      refreshIcons();
+    }
+
+    // =========================================================================
+    // 6. MODAL SZCZEGÓŁÓW PRZEPISU I DODAWANIE DO PLANERA
+    // =========================================================================
+    function openRecipeModal(recipeId) {
+      const recipe = BASE_RECIPES.find((r) => r.id === recipeId);
+      const modal = document.getElementById('recipe-modal');
+      const body = document.getElementById('recipe-modal-body');
+      if (!recipe || !modal || !body) return;
+
+      const { missing, percent } = scoreRecipe(recipe);
+
+      body.innerHTML = `
+        <div class="pr-8 space-y-1">
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <span class="px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 font-medium">${recipe.category}</span>
+            <span class="text-slate-400">${recipe.time} min</span>
+            <span class="text-emerald-400 font-semibold">${percent}% dopasowania</span>
+          </div>
+          <h2 class="text-xl font-bold text-white">${escapeHtml(recipe.title)}</h2>
+        </div>
+
+        <div class="space-y-2">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Składniki</h3>
+          <div class="flex flex-wrap gap-1.5">
+            ${recipe.ingredients.map((ing) => {
+              const have = hasIngredientInFridge(ing);
+              return `
+                <span class="text-xs px-2.5 py-1 rounded-lg border ${
+                  have
+                    ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+                    : 'bg-slate-950 text-slate-300 border-slate-800'
+                }">
+                  ${have ? '✓ Mam: ' : 'Brakuje: '}${escapeHtml(ing)}
+                </span>
+              `;
+            }).join('')}
+          </div>
+        </div>
+
+        <div class="space-y-2">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Przygotowanie krok po kroku</h3>
+          <ol class="list-decimal list-inside space-y-1.5 text-sm text-slate-200">
+            ${recipe.steps.map((step) => `<li>${escapeHtml(step)}</li>`).join('')}
+          </ol>
+        </div>
+
+        <div class="bg-emerald-500/10 border border-emerald-500/25 rounded-xl p-3.5 text-xs text-emerald-200">
+          <strong class="font-semibold text-emerald-300">Wskazówka Zero Waste:</strong> ${escapeHtml(recipe.tip)}
+        </div>
+
+        <div class="pt-2 border-t border-slate-800 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-2">
+            <select id="planner-day-select" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white outline-none">
+              ${DAYS_OF_WEEK.map((d) => `<option value="${d}">${d}</option>`).join('')}
+            </select>
+            <button
+              type="button"
+              onclick="assignRecipeToPlanner('${recipe.id}')"
+              class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold"
+            >
+              Dodaj do planu
+            </button>
+          </div>
+
+          ${
+            missing.length > 0
+              ? `<button
+                  type="button"
+                  onclick="addMissingToShopping('${recipe.id}')"
+                  class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold"
+                >
+                  Dodaj brakujące do zakupów (${missing.length})
+                </button>`
+              : ''
+          }
+        </div>
+      `;
+
+      modal.classList.remove('hidden');
+      refreshIcons();
+    }
+
+    function closeRecipeModal() {
+      const modal = document.getElementById('recipe-modal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    // =========================================================================
+    // 7. PLANER 7-DNIOWY I LISTA ZAKUPÓW
+    // =========================================================================
+    function assignRecipeToPlanner(recipeId) {
+      const recipe = BASE_RECIPES.find((r) => r.id === recipeId);
+      const select = document.getElementById('planner-day-select');
+      const day = select ? select.value : DAYS_OF_WEEK[0];
+      if (!recipe) return;
+
+      if (!Array.isArray(state.planner[day])) {
+        state.planner[day] = [];
+      }
+      state.planner[day].push({
+        entryId: `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+        recipeId: recipe.id,
+        title: recipe.title,
+        time: recipe.time
+      });
+
+      saveState();
+      renderPlanner();
+      showToast(`Dodano „${recipe.title}” (${day})`);
+    }
+
+    function removePlannerItem(day, entryId) {
+      if (!Array.isArray(state.planner[day])) return;
+      state.planner[day] = state.planner[day].filter((item) => item.entryId !== entryId);
+      saveState();
+      renderPlanner();
+    }
+
+    function clearPlanner() {
+      state.planner = {};
+      saveState();
+      renderPlanner();
+      showToast('Wyczyszczono plan tygodnia');
+    }
+
+    function renderPlanner() {
+      const grid = document.getElementById('planner-grid');
+      if (!grid) return;
+
+      grid.innerHTML = DAYS_OF_WEEK.map((day) => {
+        const items = Array.isArray(state.planner[day]) ? state.planner[day] : [];
+        return `
+          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col justify-between gap-3 min-h-[180px]">
+            <div class="space-y-2.5">
+              <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+                <h3 class="text-sm font-bold text-white">${day}</h3>
+                <span class="text-[11px] text-slate-400">${items.length} dań</span>
+              </div>
+              ${
+                items.length === 0
+                  ? '<p class="text-xs text-slate-500 py-4 text-center">Brak zaplanowanych dań</p>'
+                  : `<ul class="space-y-2">
+                      ${items.map((item) => `
+                        <li class="bg-slate-950 border border-slate-800 rounded-xl p-2.5 flex items-start justify-between gap-2">
+                          <button type="button" onclick="openRecipeModal('${item.recipeId}')" class="text-left text-xs font-medium text-slate-200 hover:text-emerald-300">
+                            ${escapeHtml(item.title)}
+                            <span class="block text-[11px] text-slate-500 mt-0.5">${item.time} min</span>
+                          </button>
+                          <button type="button" onclick="removePlannerItem('${day}', '${item.entryId}')" class="text-slate-500 hover:text-rose-400">
+                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                          </button>
+                        </li>
+                      `).join('')}
+                    </ul>`
+              }
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      refreshIcons();
+    }
+
+    function addShoppingItem(name) {
+      const cleaned = String(name || '').trim().toLowerCase();
+      if (!cleaned) return;
+
+      const exists = state.shopping.some((item) => normalizeText(item.name) === normalizeText(cleaned));
+      if (!exists) {
+        state.shopping.push({
+          id: `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+          name: cleaned,
+          bought: false
+        });
+        saveState();
+        renderShopping();
+      }
+    }
+
+    function addMissingToShopping(recipeId) {
+      const recipe = BASE_RECIPES.find((r) => r.id === recipeId);
+      if (!recipe) return;
+      const { missing } = scoreRecipe(recipe);
+      if (missing.length === 0) {
+        showToast('Masz już wszystkie składniki do tego przepisu!');
+        return;
+      }
+      missing.forEach((ing) => addShoppingItem(ing));
+      showToast(`Dodano ${missing.length} brakujących składników do listy zakupów`);
+    }
+
+    function toggleShoppingItem(id) {
+      state.shopping = state.shopping.map((item) =>
+        item.id === id ? { ...item, bought: !item.bought } : item
+      );
+      saveState();
+      renderShopping();
+    }
+
+    function deleteShoppingItem(id) {
+      state.shopping = state.shopping.filter((item) => item.id !== id);
+      saveState();
+      renderShopping();
+    }
+
+    function clearCheckedShopping() {
+      state.shopping = state.shopping.filter((item) => !item.bought);
+      saveState();
+      renderShopping();
+      showToast('Usunięto kupione produkty');
+    }
+
+    function renderShopping() {
+      const list = document.getElementById('shopping-list');
+      const badge = document.getElementById('shopping-count-badge');
+      const remaining = state.shopping.filter((i) => !i.bought).length;
+      if (badge) badge.textContent = String(remaining);
+      if (!list) return;
+
+      if (state.shopping.length === 0) {
+        list.innerHTML = '<li class="py-6 text-center text-xs text-slate-500">Twoja lista zakupów jest pusta.</li>';
+        return;
+      }
+
+      list.innerHTML = state.shopping.map((item) => `
+        <li class="py-3 flex items-center justify-between gap-3">
+          <label class="flex items-center gap-3 cursor-pointer flex-1">
+            <input
+              type="checkbox"
+              ${item.bought ? 'checked' : ''}
+              onchange="toggleShoppingItem('${item.id}')"
+              class="w-4 h-4 rounded accent-emerald-500"
+            />
+            <span class="text-sm ${item.bought ? 'line-through text-slate-500' : 'text-slate-100'}">
+              ${escapeHtml(item.name)}
+            </span>
+          </label>
+          <button type="button" onclick="deleteShoppingItem('${item.id}')" class="text-slate-500 hover:text-rose-400">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </li>
+      `).join('');
+
+      refreshIcons();
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function escapeAttr(str) {
+      return String(str || '').replace(/'/g, "\\'");
+    }
+
+    function renderAll() {
+      renderQuickTags();
+      renderFridge();
+      renderCategoryFilters();
+      renderRecipes();
+      renderPlanner();
+      renderShopping();
+      refreshIcons();
+    }
+
+    function setupPwaSupport() {
+      try {
+        const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="42" fill="#059669"/><path d="M56 126c12-34 42-56 80-60-4 38-26 68-60 80-10 4-18-4-20-20z" fill="#ecfdf5"/><circle cx="72" cy="120" r="10" fill="#065f46"/></svg>`;
+        const iconDataUrl = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgIcon)}`;
+
+        const manifestObj = {
+          name: 'ZeroWaste Chef',
+          short_name: 'ZeroWaste',
+          description: 'Gotuj z tego, co masz w lodówce, planuj posiłki i nie marnuj jedzenia.',
+          start_url: './',
+          display: 'standalone',
+          background_color: '#020617',
+          theme_color: '#059669',
+          icons: [
+            {
+              src: iconDataUrl,
+              sizes: '192x192',
+              type: 'image/svg+xml',
+              purpose: 'any'
+            },
+            {
+              src: iconDataUrl,
+              sizes: '512x512',
+              type: 'image/svg+xml',
+              purpose: 'any'
+            }
+          ]
+        };
+
+        const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: 'application/manifest+json' });
+        const manifestUrl = URL.createObjectURL(manifestBlob);
+        const linkEl = document.getElementById('pwa-manifest-link');
+        if (linkEl) linkEl.href = manifestUrl;
+
+        if ('serviceWorker' in navigator && window.location.protocol.startsWith('http')) {
+          const swCode = `
+            const CACHE_NAME = 'zerowaste-chef-v1';
+            self.addEventListener('install', (event) => {
+              self.skipWaiting();
+            });
+            self.addEventListener('activate', (event) => {
+              event.waitUntil(self.clients.claim());
+            });
+            self.addEventListener('fetch', (event) => {
+              if (event.request.method !== 'GET') return;
+              event.respondWith(
+                caches.match(event.request).then((cached) => {
+                  return cached || fetch(event.request).then((response) => {
+                    const copy = response.clone();
+                    caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy)).catch(() => {});
+                    return response;
+                  }).catch(() => cached);
+                })
+              );
+            });
+          `;
+          const swBlob = new Blob([swCode], { type: 'application/javascript' });
+          const swUrl = URL.createObjectURL(swBlob);
+          navigator.serviceWorker.register(swUrl).catch(() => {});
+        }
+      } catch (e) {
+        const badge = document.getElementById('pwa-status-badge');
+        if (badge) badge.textContent = 'Tryb lokalny';
+      }
+    }
+
+    // =========================================================================
+    // 8. INICJALIZACJA
+    // =========================================================================
+    document.addEventListener('DOMContentLoaded', () => {
+      setupPwaSupport();
+      loadState();
+      renderAll();
+
+      const ingForm = document.getElementById('add-ingredient-form');
+      if (ingForm) {
+        ingForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const input = document.getElementById('ingredient-input');
+          if (!input) return;
+          addIngredient(input.value);
+          input.value = '';
+          input.focus();
+        });
+      }
+
+      const shopForm = document.getElementById('add-shopping-form');
+      if (shopForm) {
+        shopForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const input = document.getElementById('shopping-input');
+          if (!input) return;
+          addShoppingItem(input.value);
+          input.value = '';
+          input.focus();
+        });
+      }
+
+      const modal = document.getElementById('recipe-modal');
+      if (modal) {
+        modal.addEventListener('click', (e) => {
+          if (e.target === modal) closeRecipeModal();
+        });
+      }
+    });
+  </script>
+</body>
+</html>
